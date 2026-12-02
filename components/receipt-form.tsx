@@ -48,6 +48,9 @@ export function ReceiptForm() {
       date: paidOn,
       signedName: null,
       signedAt: null,
+      status: "pendiente",
+      acuerdoId: null,
+      attachments: [],
     })
     router.push(`/documentos/${id}`)
   }

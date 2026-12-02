@@ -1,8 +1,5 @@
-import type { Metadata } from "next"
-import { SwipeDeck } from "@/components/swipe-deck"
-
-export const metadata: Metadata = { title: "Demos" }
+import { redirect } from "next/navigation"
 
 export default function Page() {
-  return <SwipeDeck />
+  redirect("/red")
 }

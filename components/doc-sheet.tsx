@@ -9,7 +9,9 @@ import { Panel, Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
 import { docKindLabel, isSigned, modeLabel } from "@/lib/docs"
 import { formatCLP, formatDay, formatWhen } from "@/lib/format"
-import { deleteDoc, signAcuerdo, signReceipt, signSplitParty } from "@/lib/store"
+import { compressImage } from "@/lib/images"
+import { addDocFile, deleteDoc, removeDocFile, signAcuerdo, signReceipt, signSplitParty } from "@/lib/store"
+import { ShareBar } from "@/components/share-bar"
 
 function Paper({ children }: { children: React.ReactNode }) {
   return (
@@ -67,6 +69,7 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const { snapshot } = useStore()
   const [confirming, setConfirming] = useState(false)
+  const [fileError, setFileError] = useState("")
   if (!snapshot.ready) return <Pending label="Abriendo el documento…" />
   const doc = snapshot.documents.find((item) => item.id === id)
   if (!doc) {
@@ -89,8 +92,9 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
           Documentos
         </Link>
         <div className="flex flex-wrap gap-2">
+          <ShareBar doc={doc} />
           <Button type="button" variant="outline" className="h-11" onClick={() => window.print()}>
-            Imprimir o guardar PDF
+            Imprimir
           </Button>
           {confirming ? (
             <Button
@@ -233,6 +237,45 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </Paper>
       ) : null}
+
+      <section className="no-print grid gap-3">
+        <h2 className="font-serif text-2xl">Adjuntos</h2>
+        <label className="inline-flex h-11 w-fit cursor-pointer items-center rounded-lg border border-border px-3 text-sm">
+          Adjuntar foto
+          <input
+            className="sr-only"
+            type="file"
+            accept="image/*"
+            onChange={async (event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ""
+              if (!file) return
+              try {
+                const dataUrl = await compressImage(file)
+                addDocFile(doc.id, { id: crypto.randomUUID(), name: file.name, mime: "image/jpeg", dataUrl })
+                setFileError("")
+              } catch (error) {
+                setFileError(error instanceof Error ? error.message : "No pude adjuntar la imagen.")
+              }
+            }}
+          />
+        </label>
+        {fileError ? <p className="text-sm text-destructive">{fileError}</p> : null}
+        {doc.attachments.length === 0 ? <p className="text-sm text-muted-foreground">Este documento no tiene adjuntos.</p> : null}
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {doc.attachments.map((file) => (
+            <li key={file.id} className="grid gap-2">
+              <img src={file.dataUrl} alt={file.name} className="max-h-48 w-full rounded-lg object-cover" />
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span>{file.name}</span>
+                <button type="button" className="text-muted-foreground underline-offset-4 hover:underline" onClick={() => removeDocFile(doc.id, file.id)}>
+                  Quitar
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="no-print grid gap-4">
         <p className="text-sm text-muted-foreground">

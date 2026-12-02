@@ -5,6 +5,8 @@ import { buttonVariants } from "@/components/ui/button"
 import { Eyebrow, Panel, Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
 import { isSigned } from "@/lib/docs"
+import { paymentTotals } from "@/lib/payments"
+import { formatCLP } from "@/lib/format"
 
 const DOORS = [
   {
@@ -14,22 +16,22 @@ const DOORS = [
     text: "Reparte la obra, deja el encargo por escrito y anota el pago. Cada parte firma con su nombre.",
   },
   {
+    href: "/pagos",
+    eyebrow: "Pagos",
+    title: "Concilia lo que entró",
+    text: "Ves los comprobantes, los marcas cuando ya están en tu cuenta y los atas al acuerdo.",
+  },
+  {
+    href: "/red",
+    eyebrow: "Red",
+    title: "Colaboradores de la sesión",
+    text: "Escuchas un boceto, conectas y dejas una nota de trabajo. Filtra por género.",
+  },
+  {
     href: "/perfil",
     eyebrow: "Perfil",
-    title: "Tu bio y tus temas",
-    text: "Pega un enlace de Spotify y el tema suena aquí. La búsqueda del catálogo se activa con las credenciales de la app.",
-  },
-  {
-    href: "/comunidad",
-    eyebrow: "Comunidad",
-    title: "Foros por género",
-    text: "Reggaetón, trap, folclore. Comparte un preset, una librería o una pregunta de la sesión.",
-  },
-  {
-    href: "/demos",
-    eyebrow: "Demos",
-    title: "Treinta segundos y decides",
-    text: "Aparece un productor, sus obras y un boceto. Te interesa o pasas. Filtra por género.",
+    title: "Tu cara, tu bio y tus temas",
+    text: "Foto, galería y un enlace de Spotify que suena aquí.",
   },
 ]
 
@@ -39,6 +41,7 @@ export function Desk() {
 
   const signed = snapshot.documents.filter(isSigned).length
   const name = snapshot.profile.name.trim()
+  const payments = paymentTotals(snapshot.documents)
 
   return (
     <div className="grid gap-8">
@@ -69,8 +72,8 @@ export function Desk() {
           <p className="mt-2 font-serif text-3xl">{snapshot.profile.tracks.length}</p>
         </Panel>
         <Panel>
-          <p className="text-sm text-muted-foreground">Demos que te interesan</p>
-          <p className="mt-2 font-serif text-3xl">{snapshot.likes.length}</p>
+          <p className="text-sm text-muted-foreground">Por conciliar</p>
+          <p className="mt-2 font-serif text-3xl">{formatCLP(payments.pending)}</p>
         </Panel>
       </div>
       {snapshot.loadError ? <p className="text-sm text-destructive">{snapshot.loadError}</p> : null}

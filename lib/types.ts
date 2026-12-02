@@ -10,11 +10,20 @@ export type TrackLink = {
   spotifyId: string
 }
 
+export type Attachment = {
+  id: string
+  name: string
+  mime: string
+  dataUrl: string
+}
+
 export type Profile = {
   name: string
   role: Role
   city: string
   bio: string
+  photo: string | null
+  photos: Attachment[]
   links: { instagram: string; soundcloud: string; web: string }
   tracks: TrackLink[]
 }
@@ -36,6 +45,7 @@ export type SplitDoc = {
   createdAt: string
   song: string
   parties: SplitParty[]
+  attachments: Attachment[]
 }
 
 export type PayMode = "fee" | "porcentaje" | "ambos"
@@ -59,6 +69,7 @@ export type AcuerdoDoc = {
   clientSignedAt: string | null
   workerSignedName: string | null
   workerSignedAt: string | null
+  attachments: Attachment[]
 }
 
 export type ReceiptDoc = {
@@ -75,6 +86,9 @@ export type ReceiptDoc = {
   date: string
   signedName: string | null
   signedAt: string | null
+  status: "pendiente" | "conciliado"
+  acuerdoId: string | null
+  attachments: Attachment[]
 }
 
 export type Doc = SplitDoc | AcuerdoDoc | ReceiptDoc
@@ -95,6 +109,13 @@ export type Post = {
 
 export type KitName = "dembow" | "trap" | "house" | "pop" | "folk" | "rock" | "jazz"
 
+export type WorkNote = {
+  id: string
+  personId: string
+  body: string
+  createdAt: string
+}
+
 export type Producer = {
   id: string
   name: string
@@ -113,6 +134,8 @@ export function emptyProfile(): Profile {
     role: "productor",
     city: "",
     bio: "",
+    photo: null,
+    photos: [],
     links: { instagram: "", soundcloud: "", web: "" },
     tracks: [],
   }

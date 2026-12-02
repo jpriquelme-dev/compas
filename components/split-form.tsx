@@ -47,6 +47,7 @@ export function SplitForm() {
       createdAt: new Date().toISOString(),
       song: song.trim(),
       parties: parties.map((party) => ({ ...party, name: party.name.trim(), email: party.email.trim() })),
+      attachments: [],
     })
     router.push(`/documentos/${id}`)
   }

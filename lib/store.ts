@@ -1,11 +1,12 @@
 import { SEED_POSTS } from "@/lib/catalog"
-import type { AcuerdoDoc, Doc, Post, Profile, ReceiptDoc, SplitDoc, TrackLink } from "@/lib/types"
+import type { AcuerdoDoc, Attachment, Doc, Post, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
 import { emptyProfile } from "@/lib/types"
 
-const KEY = "compas.v1"
+const LEGACY_KEY = "compas.v1"
 const MAX_DOCS = 80
 const MAX_POSTS = 100
 const MAX_TRACKS = 12
+const MAX_FILES = 6
 
 export type Snapshot = {
   ready: boolean
@@ -15,6 +16,8 @@ export type Snapshot = {
   posts: Post[]
   likes: string[]
   passes: string[]
+  connections: string[]
+  notes: WorkNote[]
 }
 
 type Saved = {
@@ -23,16 +26,30 @@ type Saved = {
   posts: Post[]
   likes: string[]
   passes: string[]
+  connections: string[]
+  notes: WorkNote[]
+}
+
+let activeId: string | null = null
+
+function storageKey(): string {
+  return activeId ? `compas.workspace.${activeId}` : LEGACY_KEY
+}
+
+const emptyData = {
+  profile: emptyProfile(),
+  documents: [] as Doc[],
+  posts: [] as Post[],
+  likes: [] as string[],
+  passes: [] as string[],
+  connections: [] as string[],
+  notes: [] as WorkNote[],
 }
 
 const serverSnapshot: Snapshot = {
   ready: false,
   loadError: null,
-  profile: emptyProfile(),
-  documents: [],
-  posts: [],
-  likes: [],
-  passes: [],
+  ...emptyData,
 }
 
 let snapshot: Snapshot = serverSnapshot
@@ -69,41 +86,76 @@ function isDoc(value: unknown): value is Doc {
   return isString(doc.id) && (doc.kind === "split" || doc.kind === "acuerdo" || doc.kind === "comprobante")
 }
 
+function isAttachment(value: unknown): value is Attachment {
+  if (!value || typeof value !== "object") return false
+  const file = value as Attachment
+  return isString(file.id) && isString(file.name) && isString(file.mime) && isString(file.dataUrl) && file.dataUrl.length < 300_000
+}
+
+function filesOf(value: unknown): Attachment[] {
+  return Array.isArray(value) ? value.filter(isAttachment).slice(0, MAX_FILES) : []
+}
+
+function normalizeProfile(profile: Profile): Profile {
+  const base = emptyProfile()
+  return {
+    ...base,
+    ...profile,
+    photo: isString(profile.photo) ? profile.photo : null,
+    photos: filesOf(profile.photos),
+    links: { ...base.links, ...profile.links },
+    tracks: Array.isArray(profile.tracks) ? profile.tracks.slice(0, MAX_TRACKS) : [],
+  }
+}
+
+function normalizeDoc(doc: Doc): Doc {
+  const attachments = filesOf(doc.attachments)
+  if (doc.kind === "comprobante") {
+    return {
+      ...doc,
+      attachments,
+      status: doc.status === "conciliado" ? "conciliado" : "pendiente",
+      acuerdoId: isString(doc.acuerdoId) ? doc.acuerdoId : null,
+    }
+  }
+  return { ...doc, attachments }
+}
+
 function isPost(value: unknown): value is Post {
   if (!value || typeof value !== "object") return false
   const post = value as Post
   return isString(post.id) && isString(post.genre) && isString(post.title) && isString(post.body) && post.sample === false
 }
 
-function readSaved(): Pick<Snapshot, "profile" | "documents" | "posts" | "likes" | "passes" | "loadError"> {
+function readSaved(): Omit<Snapshot, "ready"> {
+  if (!activeId) return { ...emptyData, profile: emptyProfile(), loadError: null }
   try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) {
-      return { profile: emptyProfile(), documents: [], posts: [], likes: [], passes: [], loadError: null }
-    }
+    const raw = localStorage.getItem(storageKey())
+    if (!raw) return { ...emptyData, profile: emptyProfile(), loadError: null }
     const parsed = JSON.parse(raw) as Partial<Saved>
     return {
-      profile: isProfile(parsed.profile) ? parsed.profile : emptyProfile(),
-      documents: Array.isArray(parsed.documents) ? parsed.documents.filter(isDoc).slice(0, MAX_DOCS) : [],
+      profile: isProfile(parsed.profile) ? normalizeProfile(parsed.profile) : emptyProfile(),
+      documents: Array.isArray(parsed.documents) ? parsed.documents.filter(isDoc).slice(0, MAX_DOCS).map(normalizeDoc) : [],
       posts: Array.isArray(parsed.posts) ? parsed.posts.filter(isPost).slice(0, MAX_POSTS) : [],
       likes: Array.isArray(parsed.likes) ? parsed.likes.filter(isString) : [],
       passes: Array.isArray(parsed.passes) ? parsed.passes.filter(isString) : [],
+      connections: Array.isArray(parsed.connections) ? parsed.connections.filter(isString) : [],
+      notes: Array.isArray(parsed.notes)
+        ? parsed.notes.filter(
+            (note): note is WorkNote =>
+              !!note && isString(note.id) && isString(note.personId) && isString(note.body) && isString(note.createdAt),
+          )
+        : [],
       loadError: null,
     }
   } catch {
-    return {
-      profile: emptyProfile(),
-      documents: [],
-      posts: [],
-      likes: [],
-      passes: [],
-      loadError: "No pude leer lo guardado en este navegador.",
-    }
+    return { ...emptyData, profile: emptyProfile(), loadError: "No pude leer lo guardado en este navegador." }
   }
 }
 
 function persist(next: Snapshot) {
   emit(next)
+  if (!activeId) return
   try {
     const body: Saved = {
       profile: next.profile,
@@ -111,11 +163,20 @@ function persist(next: Snapshot) {
       posts: next.posts,
       likes: next.likes,
       passes: next.passes,
+      connections: next.connections,
+      notes: next.notes,
     }
-    localStorage.setItem(KEY, JSON.stringify(body))
+    localStorage.setItem(storageKey(), JSON.stringify(body))
   } catch {
-    emit({ ...next, loadError: "No se pudo guardar. El navegador no tiene espacio." })
+    emit({ ...next, loadError: "No se pudo guardar. El navegador no tiene espacio. Quita alguna foto." })
   }
+}
+
+export function bindAccount(id: string | null) {
+  activeId = id
+  if (typeof window === "undefined") return
+  snapshot = { ...serverSnapshot, ...readSaved(), ready: true }
+  emit(snapshot)
 }
 
 function current(): Snapshot {
@@ -123,7 +184,7 @@ function current(): Snapshot {
 }
 
 if (typeof window !== "undefined") {
-  snapshot = { ...serverSnapshot, ...readSaved(), ready: true }
+  snapshot = { ...serverSnapshot, ...emptyData, profile: emptyProfile(), ready: true }
 }
 
 export function getSnapshot(): Snapshot {
@@ -250,6 +311,65 @@ export function markDemo(id: string, vote: "like" | "pass") {
 export function clearPasses() {
   const next = current()
   persist({ ...next, loadError: null, passes: [] })
+}
+
+export function setReceiptState(id: string, patch: Partial<Pick<ReceiptDoc, "status" | "acuerdoId">>) {
+  const next = current()
+  const doc = next.documents.find((item) => item.id === id)
+  if (!doc || doc.kind !== "comprobante") return
+  replaceDoc({ ...doc, ...patch })
+}
+
+export function addDocFile(docId: string, file: Attachment) {
+  const next = current()
+  const doc = next.documents.find((item) => item.id === docId)
+  if (!doc || doc.attachments.length >= MAX_FILES) return
+  replaceDoc({ ...doc, attachments: [file, ...doc.attachments] })
+}
+
+export function removeDocFile(docId: string, fileId: string) {
+  const next = current()
+  const doc = next.documents.find((item) => item.id === docId)
+  if (!doc) return
+  replaceDoc({ ...doc, attachments: doc.attachments.filter((file) => file.id !== fileId) })
+}
+
+export function setProfilePhoto(photo: string | null) {
+  const next = current()
+  persist({ ...next, loadError: null, profile: { ...next.profile, photo } })
+}
+
+export function addProfilePhoto(file: Attachment) {
+  const next = current()
+  persist({
+    ...next,
+    loadError: null,
+    profile: { ...next.profile, photos: [file, ...next.profile.photos].slice(0, MAX_FILES) },
+  })
+}
+
+export function removeProfilePhoto(id: string) {
+  const next = current()
+  persist({
+    ...next,
+    loadError: null,
+    profile: { ...next.profile, photos: next.profile.photos.filter((file) => file.id !== id) },
+  })
+}
+
+export function toggleConnection(id: string) {
+  const next = current()
+  const exists = next.connections.includes(id)
+  persist({
+    ...next,
+    loadError: null,
+    connections: exists ? next.connections.filter((item) => item !== id) : [id, ...next.connections],
+  })
+}
+
+export function addNote(note: WorkNote) {
+  const next = current()
+  persist({ ...next, loadError: null, notes: [note, ...next.notes].slice(0, 100) })
 }
 
 export function visiblePosts(userPosts: Post[]): Post[] {

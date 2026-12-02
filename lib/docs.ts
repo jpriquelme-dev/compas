@@ -157,6 +157,7 @@ export function sampleDocs(createdAt: string): Doc[] {
         signedAt: null,
       },
     ],
+    attachments: [],
   }
   const acuerdo: AcuerdoDoc = {
     id: "ejemplo-acuerdo",
@@ -177,6 +178,7 @@ export function sampleDocs(createdAt: string): Doc[] {
     clientSignedAt: null,
     workerSignedName: null,
     workerSignedAt: null,
+    attachments: [],
   }
   const receipt: ReceiptDoc = {
     id: "ejemplo-comprobante",
@@ -192,6 +194,9 @@ export function sampleDocs(createdAt: string): Doc[] {
     date: "2026-12-02",
     signedName: null,
     signedAt: null,
+    status: "pendiente",
+    acuerdoId: "ejemplo-acuerdo",
+    attachments: [],
   }
   return [split, acuerdo, receipt]
 }

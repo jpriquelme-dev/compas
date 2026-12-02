@@ -8,7 +8,8 @@ import { Eyebrow, Panel, Pending } from "@/components/panel"
 import { Field } from "@/components/field"
 import { useStore } from "@/components/use-store"
 import { embedHeight, embedSrc, isSpotifyId, parseSpotify } from "@/lib/spotify"
-import { addTrack, removeTrack, saveProfile } from "@/lib/store"
+import { compressImage } from "@/lib/images"
+import { addProfilePhoto, addTrack, removeProfilePhoto, removeTrack, saveProfile, setProfilePhoto } from "@/lib/store"
 import type { Profile, Role, TrackLink } from "@/lib/types"
 
 const ROLES: { id: Role; label: string }[] = [
@@ -30,6 +31,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
   const [saved, setSaved] = useState(false)
   const [link, setLink] = useState("")
   const [linkError, setLinkError] = useState("")
+  const [photoError, setPhotoError] = useState("")
   const [query, setQuery] = useState("")
   const [searching, setSearching] = useState(false)
   const [searchNote, setSearchNote] = useState("")
@@ -125,9 +127,40 @@ function ProfileForm({ initial }: { initial: Profile }) {
         <Eyebrow>Perfil</Eyebrow>
         <h1 className="mt-3 font-serif text-4xl tracking-tight">Quién eres en la sesión.</h1>
         <p className="mt-3 text-muted-foreground">
-          La bio, los enlaces y las obras. Cada tema de Spotify se puede escuchar aquí.
+          La foto, la bio, los enlaces y las obras. Cada tema de Spotify se puede escuchar aquí.
         </p>
       </div>
+      <div className="flex flex-wrap items-center gap-4">
+        {draft.photo ? (
+          <img src={draft.photo} alt="" className="size-24 rounded-full object-cover" />
+        ) : (
+          <span className="grid size-24 place-items-center rounded-full bg-muted font-serif text-3xl">
+            {(draft.name || "C").slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <label className="inline-flex h-11 cursor-pointer items-center rounded-lg border border-border px-3 text-sm">
+          Subir foto de perfil
+          <input
+            className="sr-only"
+            type="file"
+            accept="image/*"
+            onChange={async (event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ""
+              if (!file) return
+              try {
+                const photo = await compressImage(file)
+                setProfilePhoto(photo)
+                patch({ photo })
+                setPhotoError("")
+              } catch (error) {
+                setPhotoError(error instanceof Error ? error.message : "No pude guardar la foto.")
+              }
+            }}
+          />
+        </label>
+      </div>
+      {photoError ? <p className="text-sm text-destructive">{photoError}</p> : null}
       <form onSubmit={save} className="grid max-w-3xl gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nombre" htmlFor="name">
@@ -189,6 +222,49 @@ function ProfileForm({ initial }: { initial: Profile }) {
         </div>
       </form>
 
+      <Panel className="grid gap-4">
+        <h2 className="font-serif text-2xl">Fotos</h2>
+        <label className="inline-flex h-11 w-fit cursor-pointer items-center rounded-lg border border-border px-3 text-sm">
+          Agregar foto
+          <input
+            className="sr-only"
+            type="file"
+            accept="image/*"
+            onChange={async (event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ""
+              if (!file) return
+              try {
+                const dataUrl = await compressImage(file)
+                const photo = { id: crypto.randomUUID(), name: file.name, mime: "image/jpeg", dataUrl }
+                addProfilePhoto(photo)
+                setDraft((current) => ({ ...current, photos: [photo, ...current.photos].slice(0, 6) }))
+                setPhotoError("")
+              } catch (error) {
+                setPhotoError(error instanceof Error ? error.message : "No pude guardar la foto.")
+              }
+            }}
+          />
+        </label>
+        {draft.photos.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no hay fotos.</p> : null}
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {draft.photos.map((photo) => (
+            <li key={photo.id} className="grid gap-2">
+              <img src={photo.dataUrl} alt={photo.name} className="h-32 w-full rounded-lg object-cover" />
+              <button
+                type="button"
+                className="text-left text-sm text-muted-foreground underline-offset-4 hover:underline"
+                onClick={() => {
+                  removeProfilePhoto(photo.id)
+                  setDraft((current) => ({ ...current, photos: current.photos.filter((item) => item.id !== photo.id) }))
+                }}
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Panel>
       <Panel className="grid gap-4">
         <h2 className="font-serif text-2xl">Obras</h2>
         <form onSubmit={addLink} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">

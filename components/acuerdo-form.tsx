@@ -67,6 +67,7 @@ export function AcuerdoForm() {
       clientSignedAt: null,
       workerSignedName: null,
       workerSignedAt: null,
+      attachments: [],
     })
     router.push(`/documentos/${id}`)
   }

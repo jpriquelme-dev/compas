@@ -8,17 +8,17 @@ import { visiblePosts } from "@/lib/store"
 
 export function ForumBoard() {
   const { snapshot } = useStore()
-  if (!snapshot.ready) return <Pending label="Abriendo los foros…" />
+  if (!snapshot.ready) return <Pending label="Abriendo las mesas…" />
   const posts = visiblePosts(snapshot.posts)
 
   return (
     <div className="grid gap-8">
       <div className="max-w-2xl">
-        <Eyebrow>Comunidad</Eyebrow>
-        <h1 className="mt-3 font-serif text-4xl tracking-tight">Un foro por género.</h1>
+        <Eyebrow>Mesas</Eyebrow>
+        <h1 className="mt-3 font-serif text-4xl tracking-tight">Recursos por género.</h1>
         <p className="mt-3 text-muted-foreground">
-          Presets, librerías y preguntas de la sesión. Los mensajes marcados como muestra ya estaban aquí. Los que
-          escribas se quedan en este navegador.
+          Presets, librerías y notas de sesión, ordenados por género. Lo marcado como muestra ya estaba aquí. Lo que
+          escribas queda en este navegador.
         </p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">

@@ -4,10 +4,11 @@ App para productores y artistas. Deja por escrito el reparto de una obra, el acu
 
 ## Cómo se usa
 
-- **Documentos.** Un splitsheet pide que los porcentajes sumen 100. Un acuerdo puede ser tarifa fija, porcentaje, o las dos. El comprobante numera el pago. Cada parte anota su nombre en el documento. Desde el navegador se imprime o se guarda como PDF.
-- **Perfil.** Pega un enlace de Spotify y el tema suena en la misma página. Si la app tiene `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, también puedes buscar en el catálogo.
-- **Comunidad.** Foros de reggaetón, trap, pop, R&B, hip hop, electrónica, rock, folclore, cumbia y jazz. Se puede publicar una charla, un preset o una librería.
-- **Demos.** Aparece un productor de muestra, sus obras y un boceto de 30 segundos. Te interesa o pasas. Hay filtro por género.
+- **Cuenta.** Entras con correo y contraseña. El estudio de cada cuenta queda en ese navegador.
+- **Documentos.** Un splitsheet pide que los porcentajes sumen 100. Un acuerdo puede ser tarifa fija, porcentaje, o las dos. El comprobante numera el pago. Se descarga en PDF y se comparte por WhatsApp, email o mensaje. Se pueden adjuntar fotos.
+- **Pagos.** El tablero suma lo recibido, lo conciliado y lo que todavía falta por cuadrar contra las tarifas de los acuerdos.
+- **Red.** Directorio de colaboradores de muestra, con boceto de 30 segundos, conexión y notas de trabajo. Las mesas por género guardan presets y librerías.
+- **Perfil.** Foto, galería, bio y un enlace de Spotify que suena en la misma página. Si la app tiene `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, también puedes buscar en el catálogo.
 
 Lo que escribes queda en este navegador. La firma es el nombre anotado en el papel: no es una firma electrónica certificada. Los productores del mazo y los mensajes marcados como muestra son ficticios.
 
