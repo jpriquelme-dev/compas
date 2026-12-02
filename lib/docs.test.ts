@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { equalSplit, nextReceiptNumber, sumPercent, validateAcuerdo, validateSplit } from "./docs.ts"
-import { buildPdf } from "./pdf.ts"
+import { passwordIssues } from "./password.ts"
+import { buildDrawnPdf, buildPdf, receiptPages, splitSheetPages } from "./pdf.ts"
 import { paymentTotals } from "./payments.ts"
 import { documentText } from "./share.ts"
 import { parseSpotify } from "./spotify.ts"
@@ -74,6 +75,55 @@ test("el pdf y el mensaje llevan el nombre de la obra", () => {
   const pdf = new TextDecoder().decode(buildPdf(documentText(doc).split("\n")))
   assert.match(pdf, /%PDF-1.4/)
   assert.match(pdf, /Marea/)
+})
+
+test("la contraseña pide mayúscula, número y signo", () => {
+  assert.ok(passwordIssues("corta").length >= 3)
+  assert.deepEqual(passwordIssues("Demo123!"), [])
+})
+
+test("el splitsheet y el comprobante salen como formulario", () => {
+  const split = {
+    kind: "split",
+    song: "Marea",
+    aka: "Marea en Nunoa",
+    sheetDate: "2026-12-02",
+    parties: [
+      {
+        name: "Isla Ruiz",
+        email: "isla@estudio.test",
+        affiliation: "SCD",
+        publisher: "Isla Ruiz",
+        percent: 60,
+        signedName: "Isla Ruiz",
+        signedAt: "2026-12-02T15:00:00.000Z",
+      },
+    ],
+  } as Doc
+  const sheet = new TextDecoder().decode(buildDrawnPdf(splitSheetPages(split as Extract<Doc, { kind: "split" }>)))
+  assert.match(sheet, /%PDF-1.4/)
+  assert.match(sheet, /Splitsheet/)
+  assert.match(sheet, / re S/)
+  assert.match(sheet, /Marea/)
+  const receipt = {
+    kind: "comprobante",
+    number: "COMP-0001",
+    payer: "Isla Ruiz",
+    receiver: "Kenji Mora",
+    amount: 120,
+    concept: "Mezcla",
+    method: "Transferencia",
+    currency: "USD",
+    date: "2026-12-02",
+    status: "conciliado",
+    signedName: null,
+    signedAt: null,
+  } as Doc
+  const paper = new TextDecoder().decode(buildDrawnPdf(receiptPages(receipt as Extract<Doc, { kind: "comprobante" }>)))
+  assert.match(paper, /USD/)
+  assert.doesNotMatch(paper, /concili/)
+  assert.match(documentText(receipt), /USD/)
+  assert.doesNotMatch(documentText(receipt), /concili/)
 })
 
 test("un enlace de Spotify se queda en el id del tema", () => {

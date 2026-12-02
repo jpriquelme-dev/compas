@@ -33,6 +33,8 @@ export type SplitParty = {
   name: string
   role: string
   email: string
+  affiliation: string
+  publisher: string
   percent: number
   signedName: string | null
   signedAt: string | null
@@ -44,6 +46,8 @@ export type SplitDoc = {
   sample: boolean
   createdAt: string
   song: string
+  aka: string
+  sheetDate: string
   parties: SplitParty[]
   attachments: Attachment[]
 }
@@ -83,6 +87,7 @@ export type ReceiptDoc = {
   amount: number
   concept: string
   method: string
+  currency: string
   date: string
   signedName: string | null
   signedAt: string | null
@@ -103,6 +108,9 @@ export type Post = {
   title: string
   body: string
   tool: string
+  link: string
+  fileName: string
+  fileUrl: string
   createdAt: string
   sample: boolean
 }

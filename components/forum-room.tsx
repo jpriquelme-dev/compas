@@ -10,8 +10,34 @@ import { Field } from "@/components/field"
 import { useStore } from "@/components/use-store"
 import { generoFromSlug } from "@/lib/genres"
 import { formatWhen } from "@/lib/format"
+import { compressImage } from "@/lib/images"
 import { addPost, deletePost, visiblePosts } from "@/lib/store"
 import type { PostKind } from "@/lib/types"
+
+function safeLink(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return ""
+  try {
+    const url = new URL(trimmed)
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null
+    return url.toString()
+  } catch {
+    return null
+  }
+}
+
+async function readForumFile(file: File): Promise<string> {
+  if (file.type.startsWith("image/")) return compressImage(file)
+  if (file.size > 120_000) throw new Error("Ese archivo es grande. Súbelo a un sitio y pega el enlace.")
+  const url = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ""))
+    reader.onerror = () => reject(new Error("No pude leer el archivo."))
+    reader.readAsDataURL(file)
+  })
+  if (url.length > 280_000) throw new Error("Ese archivo es grande. Súbelo a un sitio y pega el enlace.")
+  return url
+}
 
 const KINDS: { id: PostKind; label: string }[] = [
   { id: "charla", label: "Charla" },
@@ -28,6 +54,9 @@ export function ForumRoom({ params }: { params: Promise<{ genero: string }> }) {
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
   const [tool, setTool] = useState("")
+  const [link, setLink] = useState("")
+  const [fileName, setFileName] = useState("")
+  const [fileUrl, setFileUrl] = useState("")
   const [error, setError] = useState("")
 
   if (!genre) {
@@ -52,6 +81,11 @@ export function ForumRoom({ params }: { params: Promise<{ genero: string }> }) {
       setError("Hace falta un nombre, un título y un mensaje de al menos una frase.")
       return
     }
+    const attached = safeLink(link)
+    if (attached === null) {
+      setError("El enlace tiene que empezar con http:// o https://.")
+      return
+    }
     addPost({
       id: crypto.randomUUID(),
       genre: room,
@@ -60,12 +94,18 @@ export function ForumRoom({ params }: { params: Promise<{ genero: string }> }) {
       title: title.trim(),
       body: body.trim(),
       tool: tool.trim(),
+      link: attached,
+      fileName,
+      fileUrl,
       createdAt: new Date().toISOString(),
       sample: false,
     })
     setTitle("")
     setBody("")
     setTool("")
+    setLink("")
+    setFileName("")
+    setFileUrl("")
     setError("")
   }
 
@@ -121,6 +161,34 @@ export function ForumRoom({ params }: { params: Promise<{ genero: string }> }) {
         <Field label="Mensaje" htmlFor="body">
           <Textarea id="body" value={body} onChange={(event) => setBody(event.target.value)} />
         </Field>
+        <Field label="Enlace" htmlFor="link" hint="Un preset, una carpeta o una referencia. http o https.">
+          <Input id="link" className="h-11" value={link} placeholder="https://" onChange={(event) => setLink(event.target.value)} />
+        </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex h-11 cursor-pointer items-center rounded-lg border border-border px-3 text-sm">
+            Adjuntar archivo
+            <input
+              className="sr-only"
+              type="file"
+              onChange={async (event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ""
+                if (!file) return
+                try {
+                  const url = await readForumFile(file)
+                  setFileName(file.name)
+                  setFileUrl(url)
+                  setError("")
+                } catch (caught) {
+                  setFileName("")
+                  setFileUrl("")
+                  setError(caught instanceof Error ? caught.message : "No pude adjuntar el archivo.")
+                }
+              }}
+            />
+          </label>
+          {fileName ? <p className="text-sm text-muted-foreground">{fileName}</p> : null}
+        </div>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" className="h-11 w-fit px-4">
           Publicar
@@ -153,6 +221,16 @@ export function ForumRoom({ params }: { params: Promise<{ genero: string }> }) {
                 </div>
                 <h2 className="mt-2 font-serif text-2xl">{post.title}</h2>
                 <p className="mt-2 text-sm whitespace-pre-wrap">{post.body}</p>
+                {post.link.startsWith("https://") || post.link.startsWith("http://") ? (
+                  <a className="mt-3 inline-block text-sm text-primary underline-offset-4 hover:underline" href={post.link} target="_blank" rel="noreferrer">
+                    {post.link}
+                  </a>
+                ) : null}
+                {post.fileUrl ? (
+                  <a className="mt-2 block text-sm text-primary underline-offset-4 hover:underline" href={post.fileUrl} download={post.fileName || "archivo"}>
+                    {post.fileName || "Archivo"}
+                  </a>
+                ) : null}
                 <p className="mt-3 text-xs text-muted-foreground">
                   {post.author} · {formatWhen(post.createdAt)}
                 </p>

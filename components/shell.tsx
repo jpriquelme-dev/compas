@@ -13,7 +13,7 @@ const LINKS = [
   { href: "/documentos", label: "Documentos" },
   { href: "/pagos", label: "Pagos" },
   { href: "/red", label: "Red" },
-  { href: "/comunidad", label: "Mesas" },
+  { href: "/comunidad", label: "Comunidad" },
   { href: "/perfil", label: "Perfil" },
 ]
 
@@ -36,7 +36,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </span>
             Compás
           </Link>
-          <nav className="flex max-w-full flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <nav className="flex max-w-full items-center gap-x-3 overflow-x-auto text-sm whitespace-nowrap sm:gap-x-5">
             {LINKS.map((link) => {
               const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
               return (

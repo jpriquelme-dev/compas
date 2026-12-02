@@ -1,4 +1,6 @@
-import { bindAccount, getSnapshot, saveProfile } from "@/lib/store"
+import { sampleDocs } from "@/lib/docs"
+import { passwordIssues } from "@/lib/password"
+import { bindAccount, getSnapshot, markDemo, saveProfile, toggleConnection, upsertDoc } from "@/lib/store"
 
 const ACCOUNTS_KEY = "compas.accounts.v1"
 const SESSION_KEY = "compas.session.v1"
@@ -8,6 +10,7 @@ export type Account = {
   name: string
   email: string
   passwordHash: string
+  googleSub?: string
 }
 
 export type AuthSnapshot = {
@@ -76,12 +79,21 @@ function validEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 }
 
-export async function registerAccount(name: string, email: string, password: string): Promise<string | null> {
+export async function registerAccount(
+  name: string,
+  email: string,
+  emailAgain: string,
+  password: string,
+  passwordAgain: string,
+): Promise<string | null> {
   const cleanName = name.trim()
   const cleanEmail = email.trim().toLowerCase()
   if (cleanName.length < 2) return "Pon tu nombre."
   if (!validEmail(cleanEmail)) return "Ese correo no sirve."
-  if (password.length < 6) return "La contraseña necesita al menos 6 caracteres."
+  if (cleanEmail !== emailAgain.trim().toLowerCase()) return "Los correos no coinciden."
+  if (password !== passwordAgain) return "Las contraseñas no coinciden."
+  const issues = passwordIssues(password)
+  if (issues.length > 0) return `La contraseña necesita: ${issues.join(" ")}`
   const accounts = readAccounts()
   if (accounts.some((account) => account.email === cleanEmail)) return "Ya existe una cuenta con ese correo en este navegador."
   const account: Account = {
@@ -108,6 +120,80 @@ export async function loginAccount(email: string, password: string): Promise<str
   if (hash !== account.passwordHash) return "La contraseña no coincide."
   publish(account)
   return null
+}
+
+export async function resetPassword(email: string, password: string, passwordAgain: string): Promise<string | null> {
+  const cleanEmail = email.trim().toLowerCase()
+  if (!validEmail(cleanEmail)) return "Ese correo no sirve."
+  if (password !== passwordAgain) return "Las contraseñas no coinciden."
+  const issues = passwordIssues(password)
+  if (issues.length > 0) return `La contraseña necesita: ${issues.join(" ")}`
+  const accounts = readAccounts()
+  const account = accounts.find((item) => item.email === cleanEmail)
+  if (!account) return "No hay una cuenta con ese correo en este navegador."
+  account.passwordHash = await hashPassword(cleanEmail, password)
+  writeAccounts(accounts)
+  publish(account)
+  return null
+}
+
+export async function loginWithGoogle(profile: { sub: string; email: string; name: string }): Promise<string | null> {
+  const email = profile.email.trim().toLowerCase()
+  if (!validEmail(email) || profile.sub.length < 4) return "Google no devolvió una cuenta usable."
+  const accounts = readAccounts()
+  let account = accounts.find((item) => item.googleSub === profile.sub || item.email === email)
+  if (!account) {
+    account = {
+      id: crypto.randomUUID(),
+      name: profile.name.trim() || email,
+      email,
+      passwordHash: `google:${profile.sub}`,
+      googleSub: profile.sub,
+    }
+    const legacy = localStorage.getItem("compas.v1")
+    const workspaceKey = `compas.workspace.${account.id}`
+    if (legacy && !localStorage.getItem(workspaceKey)) localStorage.setItem(workspaceKey, legacy)
+    writeAccounts([...accounts, account])
+  } else if (!account.googleSub) {
+    account.googleSub = profile.sub
+    writeAccounts(accounts)
+  }
+  publish(account)
+  const current = getSnapshot().profile
+  if (!current.name) saveProfile({ ...current, name: account.name })
+  return null
+}
+
+export async function enterDemo(): Promise<void> {
+  const email = "demo@compas.studio"
+  const accounts = readAccounts()
+  let account = accounts.find((item) => item.email === email)
+  if (!account) {
+    account = {
+      id: "demo-studio",
+      name: "Mina Salazar",
+      email,
+      passwordHash: await hashPassword(email, "Demo123!"),
+    }
+    writeAccounts([...accounts, account])
+  }
+  publish(account)
+  const snap = getSnapshot()
+  if (!snap.profile.name) {
+    saveProfile({
+      ...snap.profile,
+      name: "Mina Salazar",
+      role: "productor",
+      city: "Santiago",
+      bio: "Produzco urbano y pop en una pieza de Ñuñoa. Busco voces y mezclas para cerrar el tema.",
+      links: { instagram: "@minasalazar", soundcloud: "minasalazar", web: "https://compas.studio" },
+    })
+    for (const doc of sampleDocs(new Date().toISOString())) {
+      if (!getSnapshot().documents.some((item) => item.id === doc.id)) upsertDoc(doc)
+    }
+    toggleConnection("isla")
+    markDemo("kenji", "like")
+  }
 }
 
 export function logoutAccount() {

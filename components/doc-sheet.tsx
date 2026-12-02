@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Panel, Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
 import { docKindLabel, isSigned, modeLabel } from "@/lib/docs"
-import { formatCLP, formatDay, formatWhen } from "@/lib/format"
+import { formatCLP, formatDay, formatMoney, formatWhen } from "@/lib/format"
 import { compressImage } from "@/lib/images"
 import { addDocFile, deleteDoc, removeDocFile, signAcuerdo, signReceipt, signSplitParty } from "@/lib/store"
 import { ShareBar } from "@/components/share-bar"
@@ -121,27 +121,33 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
           <h1 className="mt-4 font-serif text-4xl">Splitsheet</h1>
           <p className="mt-2 text-sm">Reparto de la obra</p>
           <p className="mt-6 text-lg">{doc.song}</p>
-          <p className="text-sm">Creado el {formatWhen(doc.createdAt)}</p>
-          <table className="mt-6 w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[#241c14]/20">
-                <th className="py-2 font-medium">Nombre</th>
-                <th className="py-2 font-medium">Rol</th>
-                <th className="py-2 font-medium">Correo</th>
-                <th className="py-2 text-right font-medium">%</th>
-              </tr>
-            </thead>
-            <tbody>
-              {doc.parties.map((party) => (
-                <tr key={party.id} className="border-b border-[#241c14]/10">
-                  <td className="py-2">{party.name}</td>
-                  <td className="py-2">{party.role}</td>
-                  <td className="py-2">{party.email || "—"}</td>
-                  <td className="py-2 text-right">{party.percent}</td>
+          {doc.aka ? <p className="text-sm">AKA {doc.aka}</p> : null}
+          <p className="text-sm">{doc.sheetDate ? formatDay(doc.sheetDate) : `Creado el ${formatWhen(doc.createdAt)}`}</p>
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#241c14]/20">
+                  <th className="py-2 font-medium">Autor</th>
+                  <th className="py-2 font-medium">Afiliación</th>
+                  <th className="py-2 font-medium">Editorial</th>
+                  <th className="py-2 text-right font-medium">%</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {doc.parties.map((party) => (
+                  <tr key={party.id} className="border-b border-[#241c14]/10 align-top">
+                    <td className="py-2">
+                      {party.name}
+                      <span className="block text-xs">{party.role}{party.email ? ` · ${party.email}` : ""}</span>
+                    </td>
+                    <td className="py-2">{party.affiliation || "—"}</td>
+                    <td className="py-2">{party.publisher || "—"}</td>
+                    <td className="py-2 text-right">{party.percent}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="mt-8 grid gap-6 sm:grid-cols-2">
             {doc.parties.map((party) => (
               <div key={party.id}>
@@ -212,7 +218,7 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
             </div>
             <div>
               <dt className="text-xs tracking-wide uppercase">Monto</dt>
-              <dd className="font-serif text-3xl">{formatCLP(doc.amount)}</dd>
+              <dd className="font-serif text-3xl">{formatMoney(doc.amount, doc.currency)}</dd>
             </div>
             <div>
               <dt className="text-xs tracking-wide uppercase">Concepto</dt>
@@ -220,7 +226,7 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
             </div>
             <div>
               <dt className="text-xs tracking-wide uppercase">Medio</dt>
-              <dd>{doc.method}</dd>
+              <dd>{doc.method} · {doc.currency || "CLP"}</dd>
             </div>
             <div>
               <dt className="text-xs tracking-wide uppercase">Fecha</dt>

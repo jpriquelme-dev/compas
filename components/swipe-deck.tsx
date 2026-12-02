@@ -112,7 +112,7 @@ export function SwipeDeck() {
           </div>
           <p className="text-sm">{current.genres.join(" · ")}</p>
           <p className="text-sm text-white/85">{current.bio}</p>
-          <BeatPlayer key={current.id} kit={current.kit} label={`Demo de ${current.name}`} />
+          <BeatPlayer key={current.id} playerId={current.id} kit={current.kit} label={`Demo de ${current.name}`} />
           <div>
             <p className="text-xs tracking-[0.14em] uppercase text-white/70">Obras</p>
             <ul className="mt-1 text-sm">

@@ -1,3 +1,14 @@
+export const CURRENCIES = ["CLP", "USD", "EUR", "MXN", "ARS", "BRL", "GBP"] as const
+
+export function formatMoney(value: number, currency = "CLP"): string {
+  const code = CURRENCIES.includes(currency as (typeof CURRENCIES)[number]) ? currency : "CLP"
+  return new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: code,
+    maximumFractionDigits: code === "CLP" ? 0 : 2,
+  }).format(value)
+}
+
 export function formatCLP(value: number): string {
   return new Intl.NumberFormat("es-CL", {
     style: "currency",

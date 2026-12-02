@@ -114,8 +114,22 @@ function normalizeDoc(doc: Doc): Doc {
     return {
       ...doc,
       attachments,
+      currency: isString(doc.currency) && doc.currency.length === 3 ? doc.currency : "CLP",
       status: doc.status === "conciliado" ? "conciliado" : "pendiente",
       acuerdoId: isString(doc.acuerdoId) ? doc.acuerdoId : null,
+    }
+  }
+  if (doc.kind === "split") {
+    return {
+      ...doc,
+      attachments,
+      aka: isString(doc.aka) ? doc.aka : "",
+      sheetDate: isString(doc.sheetDate) ? doc.sheetDate : doc.createdAt.slice(0, 10),
+      parties: doc.parties.map((party) => ({
+        ...party,
+        affiliation: isString(party.affiliation) ? party.affiliation : "",
+        publisher: isString(party.publisher) ? party.publisher : "",
+      })),
     }
   }
   return { ...doc, attachments }
@@ -127,6 +141,15 @@ function isPost(value: unknown): value is Post {
   return isString(post.id) && isString(post.genre) && isString(post.title) && isString(post.body) && post.sample === false
 }
 
+function normalizePost(post: Post): Post {
+  return {
+    ...post,
+    link: isString(post.link) ? post.link : "",
+    fileName: isString(post.fileName) ? post.fileName : "",
+    fileUrl: isString(post.fileUrl) ? post.fileUrl : "",
+  }
+}
+
 function readSaved(): Omit<Snapshot, "ready"> {
   if (!activeId) return { ...emptyData, profile: emptyProfile(), loadError: null }
   try {
@@ -136,7 +159,7 @@ function readSaved(): Omit<Snapshot, "ready"> {
     return {
       profile: isProfile(parsed.profile) ? normalizeProfile(parsed.profile) : emptyProfile(),
       documents: Array.isArray(parsed.documents) ? parsed.documents.filter(isDoc).slice(0, MAX_DOCS).map(normalizeDoc) : [],
-      posts: Array.isArray(parsed.posts) ? parsed.posts.filter(isPost).slice(0, MAX_POSTS) : [],
+      posts: Array.isArray(parsed.posts) ? parsed.posts.filter(isPost).slice(0, MAX_POSTS).map(normalizePost) : [],
       likes: Array.isArray(parsed.likes) ? parsed.likes.filter(isString) : [],
       passes: Array.isArray(parsed.passes) ? parsed.passes.filter(isString) : [],
       connections: Array.isArray(parsed.connections) ? parsed.connections.filter(isString) : [],

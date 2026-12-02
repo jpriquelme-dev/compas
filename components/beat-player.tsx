@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { KITS } from "@/lib/kits"
+import { claimPlayback, onPlayback } from "@/lib/playback"
 import type { KitName } from "@/lib/types"
 
 const LIMIT = 30
@@ -25,7 +26,7 @@ function envGain(ctx: AudioContext, when: number, peak: number, hold: number): G
   return gain
 }
 
-export function BeatPlayer({ kit, label }: { kit: KitName; label: string }) {
+export function BeatPlayer({ kit, label, playerId }: { kit: KitName; label: string; playerId: string }) {
   const [on, setOn] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const stopRef = useRef<(() => void) | null>(null)
@@ -37,10 +38,21 @@ export function BeatPlayer({ kit, label }: { kit: KitName; label: string }) {
   }
 
   useEffect(() => {
-    return () => stopRef.current?.()
-  }, [])
+    const release = onPlayback((owner) => {
+      if (owner !== playerId) {
+        stopRef.current?.()
+        stopRef.current = null
+        setOn(false)
+      }
+    })
+    return () => {
+      release()
+      stopRef.current?.()
+    }
+  }, [playerId])
 
   function play() {
+    claimPlayback(playerId)
     stop()
     const ctx = new AudioContext()
     const pattern = KITS[kit]

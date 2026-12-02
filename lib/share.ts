@@ -1,5 +1,5 @@
 import { docKindLabel, modeLabel } from "@/lib/docs"
-import { formatCLP, formatDay, formatWhen } from "@/lib/format"
+import { formatCLP, formatDay, formatMoney, formatWhen } from "@/lib/format"
 import type { Doc } from "@/lib/types"
 
 export function documentLines(doc: Doc): string[] {
@@ -26,15 +26,16 @@ export function documentLines(doc: Doc): string[] {
       doc.number,
       `Quien paga: ${doc.payer}`,
       `Quien recibe: ${doc.receiver}`,
-      `Monto: ${formatCLP(doc.amount)}`,
+      `Monto: ${formatMoney(doc.amount, doc.currency)}`,
+      `Moneda: ${doc.currency || "CLP"}`,
       `Concepto: ${doc.concept}`,
       `Medio: ${doc.method}`,
       `Fecha: ${formatDay(doc.date)}`,
-      doc.status === "conciliado" ? "Estado: conciliado" : "Estado: pendiente de conciliar",
     )
   }
-  if (doc.attachments.length > 0) {
-    lines.push("", "Adjuntos", ...doc.attachments.map((file) => file.name))
+  const files = doc.attachments ?? []
+  if (files.length > 0) {
+    lines.push("", "Adjuntos", ...files.map((file) => file.name))
   }
   return lines
 }

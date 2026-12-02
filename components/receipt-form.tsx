@@ -8,7 +8,7 @@ import { Eyebrow, Pending } from "@/components/panel"
 import { Field } from "@/components/field"
 import { useStore } from "@/components/use-store"
 import { PAY_METHODS, nextReceiptNumber, validateReceipt } from "@/lib/docs"
-import { parseAmount, todayYMD } from "@/lib/format"
+import { CURRENCIES, parseAmount, todayYMD } from "@/lib/format"
 import { upsertDoc } from "@/lib/store"
 
 export function ReceiptForm() {
@@ -19,6 +19,7 @@ export function ReceiptForm() {
   const [amount, setAmount] = useState("")
   const [concept, setConcept] = useState("")
   const [method, setMethod] = useState<string>(PAY_METHODS[0])
+  const [currency, setCurrency] = useState<string>("CLP")
   const [date, setDate] = useState("")
   const [errors, setErrors] = useState<string[]>([])
 
@@ -45,6 +46,7 @@ export function ReceiptForm() {
       amount: input.amount,
       concept: concept.trim(),
       method,
+      currency,
       date: paidOn,
       signedName: null,
       signedAt: null,
@@ -70,9 +72,23 @@ export function ReceiptForm() {
           <Input id="receiver" className="h-11" value={receiver} onChange={(event) => setReceiver(event.target.value)} />
         </Field>
       </div>
-      <Field label="Monto" htmlFor="amount" hint="Pesos chilenos, sin puntos.">
-        <Input id="amount" className="h-11" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value)} />
-      </Field>
+      <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
+        <Field label="Monto" htmlFor="amount">
+          <Input id="amount" className="h-11" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+        </Field>
+        <Field label="Moneda" htmlFor="currency">
+          <select
+            id="currency"
+            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+            value={currency}
+            onChange={(event) => setCurrency(event.target.value)}
+          >
+            {CURRENCIES.map((code) => (
+              <option key={code}>{code}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
       <Field label="Concepto" htmlFor="concept">
         <Input id="concept" className="h-11" value={concept} onChange={(event) => setConcept(event.target.value)} />
       </Field>

@@ -28,6 +28,12 @@ const DOORS = [
     text: "Escuchas un boceto, conectas y dejas una nota de trabajo. Filtra por género.",
   },
   {
+    href: "/comunidad",
+    eyebrow: "Comunidad",
+    title: "El foro de la sesión",
+    text: "Presets, librerías y charla por género. Puedes dejar un enlace o un archivo.",
+  },
+  {
     href: "/perfil",
     eyebrow: "Perfil",
     title: "Tu cara, tu bio y tus temas",

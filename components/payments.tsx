@@ -4,7 +4,7 @@ import Link from "next/link"
 import { Eyebrow, Panel, Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
 import { docTitle } from "@/lib/docs"
-import { formatCLP, formatDay } from "@/lib/format"
+import { formatCLP, formatDay, formatMoney } from "@/lib/format"
 import { paymentTotals } from "@/lib/payments"
 import { setReceiptState } from "@/lib/store"
 
@@ -59,7 +59,7 @@ export function Payments() {
                       {doc.payer} pagó a {doc.receiver} · {formatDay(doc.date)} · {doc.method}
                     </p>
                   </div>
-                  <p className="font-serif text-2xl">{formatCLP(doc.amount)}</p>
+                  <p className="font-serif text-2xl">{formatMoney(doc.amount, doc.currency)}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button

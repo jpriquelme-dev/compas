@@ -12,12 +12,14 @@ import { upsertDoc } from "@/lib/store"
 import type { SplitParty } from "@/lib/types"
 
 function blankParty(id: string, role: string, percent: number): SplitParty {
-  return { id, name: "", role, email: "", percent, signedName: null, signedAt: null }
+  return { id, name: "", role, email: "", affiliation: "", publisher: "", percent, signedName: null, signedAt: null }
 }
 
 export function SplitForm() {
   const router = useRouter()
   const [song, setSong] = useState("")
+  const [aka, setAka] = useState("")
+  const [sheetDate, setSheetDate] = useState("")
   const [parties, setParties] = useState<SplitParty[]>([
     blankParty("p1", "Composición", 50),
     blankParty("p2", "Producción", 50),
@@ -46,7 +48,15 @@ export function SplitForm() {
       sample: false,
       createdAt: new Date().toISOString(),
       song: song.trim(),
-      parties: parties.map((party) => ({ ...party, name: party.name.trim(), email: party.email.trim() })),
+      aka: aka.trim(),
+      sheetDate,
+      parties: parties.map((party) => ({
+        ...party,
+        name: party.name.trim(),
+        email: party.email.trim(),
+        affiliation: party.affiliation.trim(),
+        publisher: party.publisher.trim(),
+      })),
       attachments: [],
     })
     router.push(`/documentos/${id}`)
@@ -59,8 +69,16 @@ export function SplitForm() {
         <h1 className="mt-3 font-serif text-4xl tracking-tight">Reparte la obra.</h1>
         <p className="mt-3 text-muted-foreground">Los porcentajes tienen que sumar 100. Después cada parte anota su nombre.</p>
       </div>
-      <Field label="Obra" htmlFor="song">
-        <Input id="song" className="h-11" value={song} onChange={(event) => setSong(event.target.value)} placeholder="Marea" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Obra" htmlFor="song">
+          <Input id="song" className="h-11" value={song} onChange={(event) => setSong(event.target.value)} placeholder="Marea" />
+        </Field>
+        <Field label="Fecha" htmlFor="sheet-date">
+          <Input id="sheet-date" className="h-11" type="date" value={sheetDate} onChange={(event) => setSheetDate(event.target.value)} />
+        </Field>
+      </div>
+      <Field label="AKA" htmlFor="aka">
+        <Input id="aka" className="h-11" value={aka} onChange={(event) => setAka(event.target.value)} placeholder="Otro título, si lo hay" />
       </Field>
       <div className="grid gap-4">
         {parties.map((party, index) => (
@@ -94,6 +112,23 @@ export function SplitForm() {
                   type="email"
                   value={party.email}
                   onChange={(event) => update(party.id, { email: event.target.value })}
+                />
+              </Field>
+              <Field label="Afiliación" htmlFor={`${party.id}-affiliation`}>
+                <Input
+                  id={`${party.id}-affiliation`}
+                  className="h-11"
+                  value={party.affiliation}
+                  placeholder="SCD, ASCAP, BMI"
+                  onChange={(event) => update(party.id, { affiliation: event.target.value })}
+                />
+              </Field>
+              <Field label="Editorial" htmlFor={`${party.id}-publisher`}>
+                <Input
+                  id={`${party.id}-publisher`}
+                  className="h-11"
+                  value={party.publisher}
+                  onChange={(event) => update(party.id, { publisher: event.target.value })}
                 />
               </Field>
               <Field label="Porcentaje" htmlFor={`${party.id}-percent`}>

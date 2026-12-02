@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { BeatPlayer } from "@/components/beat-player"
 import { Eyebrow, Panel, Pending } from "@/components/panel"
 import { Button } from "@/components/ui/button"
@@ -9,7 +10,7 @@ import { useStore } from "@/components/use-store"
 import { PRODUCERS } from "@/lib/catalog"
 import { GENEROS } from "@/lib/genres"
 import { formatWhen } from "@/lib/format"
-import { addNote, toggleConnection } from "@/lib/store"
+import { addNote, forgetDemo, markDemo, toggleConnection } from "@/lib/store"
 
 export function Network() {
   const { snapshot } = useStore()
@@ -19,6 +20,7 @@ export function Network() {
 
   const people = PRODUCERS.filter((person) => genre === "Todos" || person.genres.includes(genre))
   const connected = PRODUCERS.filter((person) => snapshot.connections.includes(person.id))
+  const liked = PRODUCERS.filter((person) => snapshot.likes.includes(person.id))
 
   return (
     <div className="grid gap-8">
@@ -30,6 +32,22 @@ export function Network() {
           Las personas del directorio son ficticias.
         </p>
       </div>
+      <section className="grid gap-3">
+        <h2 className="font-serif text-2xl">Liked</h2>
+        {liked.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Cuando marques Liked en un perfil, queda en este apartado.</p>
+        ) : (
+          <ul className="flex flex-wrap gap-2">
+            {liked.map((person) => (
+              <li key={person.id}>
+                <Link href={`/red/${person.id}`} className="inline-flex h-10 items-center rounded-full border border-border px-3 text-sm">
+                  {person.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por género">
         {["Todos", ...GENEROS].map((item) => (
           <button
@@ -50,6 +68,7 @@ export function Network() {
       <ul className="grid gap-3 lg:grid-cols-2">
         {people.map((person) => {
           const linked = snapshot.connections.includes(person.id)
+          const starred = snapshot.likes.includes(person.id)
           const notes = snapshot.notes.filter((note) => note.personId === person.id)
           return (
             <li key={person.id}>
@@ -62,7 +81,9 @@ export function Network() {
                     {person.name.slice(0, 1)}
                   </span>
                   <div>
-                    <h2 className="font-serif text-2xl">{person.name}</h2>
+                    <Link href={`/red/${person.id}`} className="font-serif text-2xl hover:underline">
+                      {person.name}
+                    </Link>
                     <p className="text-sm text-muted-foreground">
                       {person.role} · {person.city}
                     </p>
@@ -71,10 +92,20 @@ export function Network() {
                 <p className="text-sm">{person.genres.join(" · ")}</p>
                 <p className="text-sm text-muted-foreground">{person.bio}</p>
                 <p className="text-sm">Obras: {person.works.join(", ")}</p>
-                <BeatPlayer kit={person.kit} label={`Boceto de ${person.name}`} />
-                <Button type="button" variant={linked ? "outline" : "default"} className="h-11 w-fit" onClick={() => toggleConnection(person.id)}>
-                  {linked ? "En tu red" : "Conectar"}
-                </Button>
+                <BeatPlayer playerId={person.id} kit={person.kit} label={`Boceto de ${person.name}`} />
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant={linked ? "outline" : "default"} className="h-11" onClick={() => toggleConnection(person.id)}>
+                    {linked ? "En tu red" : "Conectar"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={starred ? "default" : "outline"}
+                    className="h-11"
+                    onClick={() => (starred ? forgetDemo(person.id) : markDemo(person.id, "like"))}
+                  >
+                    {starred ? "Liked" : "Marcar liked"}
+                  </Button>
+                </div>
                 {linked ? (
                   <form
                     className="grid gap-2"
