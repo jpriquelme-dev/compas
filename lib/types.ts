@@ -1,73 +1,119 @@
-export type Role = "oficio" | "duda" | "otro"
+export type Role = "productor" | "artista" | "ambos"
 
-export type Option = {
+export type SpotifyKind = "track" | "album" | "artist" | "playlist"
+
+export type TrackLink = {
   id: string
-  label: string
-}
-
-export type Brief = {
   title: string
-  context: string
-  stakes: string
-  options: Option[]
-  constraints: string
-  goodLooksLike: string
-  horizonDays: number
+  artist: string
+  kind: SpotifyKind
+  spotifyId: string
 }
 
-export type Memo = {
-  role: Role
+export type Profile = {
   name: string
-  mandate: string
-  stance: string
-  body: string
-  assumption: string
-  question: string
-  leansToward: string | null
-  leanLabel: string
+  role: Role
+  city: string
+  bio: string
+  links: { instagram: string; soundcloud: string; web: string }
+  tracks: TrackLink[]
 }
 
-export type Council = {
-  memos: Memo[]
-  tension: string
-  preMortem: string
-  gaps: string[]
-  briefHash: string
-}
-
-export type Signature = {
-  optionId: string
-  because: string
-  confidence: number
-  reviewOn: string
-  signedAt: string
-}
-
-export type Verdict = "acerte" | "me-equivoque" | "no-importaba"
-
-export type CouncilHelp = "si" | "en-parte" | "no"
-
-export type Outcome = {
-  recordedAt: string
-  whatHappened: string
-  verdict: Verdict
-  noteToPastSelf: string
-  councilHelp: CouncilHelp
-}
-
-export type Postponement = {
-  at: string
-  note: string
-  reviewOn: string
-}
-
-export type Decision = Brief & {
+export type SplitParty = {
   id: string
-  createdAt: string
-  council: Council | null
-  signature: Signature | null
-  outcome: Outcome | null
-  postponements: Postponement[]
+  name: string
+  role: string
+  email: string
+  percent: number
+  signedName: string | null
+  signedAt: string | null
 }
 
-export type Status = "abierta" | "firmada" | "para-revisar" | "cerrada"
+export type SplitDoc = {
+  id: string
+  kind: "split"
+  sample: boolean
+  createdAt: string
+  song: string
+  parties: SplitParty[]
+}
+
+export type PayMode = "fee" | "porcentaje" | "ambos"
+
+export type AcuerdoDoc = {
+  id: string
+  kind: "acuerdo"
+  sample: boolean
+  createdAt: string
+  title: string
+  client: string
+  worker: string
+  mode: PayMode
+  fee: number
+  percent: number
+  percentOf: string
+  scope: string
+  deliverables: string
+  due: string
+  clientSignedName: string | null
+  clientSignedAt: string | null
+  workerSignedName: string | null
+  workerSignedAt: string | null
+}
+
+export type ReceiptDoc = {
+  id: string
+  kind: "comprobante"
+  sample: boolean
+  createdAt: string
+  number: string
+  payer: string
+  receiver: string
+  amount: number
+  concept: string
+  method: string
+  date: string
+  signedName: string | null
+  signedAt: string | null
+}
+
+export type Doc = SplitDoc | AcuerdoDoc | ReceiptDoc
+
+export type PostKind = "charla" | "preset" | "libreria"
+
+export type Post = {
+  id: string
+  genre: string
+  kind: PostKind
+  author: string
+  title: string
+  body: string
+  tool: string
+  createdAt: string
+  sample: boolean
+}
+
+export type KitName = "dembow" | "trap" | "house" | "pop" | "folk" | "rock" | "jazz"
+
+export type Producer = {
+  id: string
+  name: string
+  role: string
+  city: string
+  genres: string[]
+  bio: string
+  works: string[]
+  kit: KitName
+  hue: number
+}
+
+export function emptyProfile(): Profile {
+  return {
+    name: "",
+    role: "productor",
+    city: "",
+    bio: "",
+    links: { instagram: "", soundcloud: "", web: "" },
+    tracks: [],
+  }
+}

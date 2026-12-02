@@ -1,0 +1,150 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Eyebrow } from "@/components/panel"
+import { Field } from "@/components/field"
+import { PARTY_ROLES, equalSplit, sumPercent, validateSplit } from "@/lib/docs"
+import { parsePercent } from "@/lib/format"
+import { upsertDoc } from "@/lib/store"
+import type { SplitParty } from "@/lib/types"
+
+function blankParty(id: string, role: string, percent: number): SplitParty {
+  return { id, name: "", role, email: "", percent, signedName: null, signedAt: null }
+}
+
+export function SplitForm() {
+  const router = useRouter()
+  const [song, setSong] = useState("")
+  const [parties, setParties] = useState<SplitParty[]>([
+    blankParty("p1", "Composición", 50),
+    blankParty("p2", "Producción", 50),
+  ])
+  const [errors, setErrors] = useState<string[]>([])
+  const total = sumPercent(parties.map((party) => party.percent))
+
+  function update(id: string, patch: Partial<SplitParty>) {
+    setParties((current) => current.map((party) => (party.id === id ? { ...party, ...patch } : party)))
+  }
+
+  function share() {
+    const parts = equalSplit(parties.length)
+    setParties((current) => current.map((party, index) => ({ ...party, percent: parts[index] ?? 0 })))
+  }
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault()
+    const nextErrors = validateSplit(song, parties)
+    setErrors(nextErrors)
+    if (nextErrors.length > 0) return
+    const id = crypto.randomUUID()
+    upsertDoc({
+      id,
+      kind: "split",
+      sample: false,
+      createdAt: new Date().toISOString(),
+      song: song.trim(),
+      parties: parties.map((party) => ({ ...party, name: party.name.trim(), email: party.email.trim() })),
+    })
+    router.push(`/documentos/${id}`)
+  }
+
+  return (
+    <form onSubmit={submit} className="grid max-w-3xl gap-6">
+      <div>
+        <Eyebrow>Splitsheet</Eyebrow>
+        <h1 className="mt-3 font-serif text-4xl tracking-tight">Reparte la obra.</h1>
+        <p className="mt-3 text-muted-foreground">Los porcentajes tienen que sumar 100. Después cada parte anota su nombre.</p>
+      </div>
+      <Field label="Obra" htmlFor="song">
+        <Input id="song" className="h-11" value={song} onChange={(event) => setSong(event.target.value)} placeholder="Marea" />
+      </Field>
+      <div className="grid gap-4">
+        {parties.map((party, index) => (
+          <fieldset key={party.id} className="grid gap-3 rounded-xl border border-border p-4">
+            <legend className="px-1 text-sm text-muted-foreground">Parte {index + 1}</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Nombre" htmlFor={`${party.id}-name`}>
+                <Input
+                  id={`${party.id}-name`}
+                  className="h-11"
+                  value={party.name}
+                  onChange={(event) => update(party.id, { name: event.target.value })}
+                />
+              </Field>
+              <Field label="Rol" htmlFor={`${party.id}-role`}>
+                <select
+                  id={`${party.id}-role`}
+                  className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                  value={party.role}
+                  onChange={(event) => update(party.id, { role: event.target.value })}
+                >
+                  {PARTY_ROLES.map((role) => (
+                    <option key={role}>{role}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Correo" htmlFor={`${party.id}-email`}>
+                <Input
+                  id={`${party.id}-email`}
+                  className="h-11"
+                  type="email"
+                  value={party.email}
+                  onChange={(event) => update(party.id, { email: event.target.value })}
+                />
+              </Field>
+              <Field label="Porcentaje" htmlFor={`${party.id}-percent`}>
+                <Input
+                  id={`${party.id}-percent`}
+                  className="h-11"
+                  inputMode="decimal"
+                  value={String(party.percent)}
+                  onChange={(event) => update(party.id, { percent: parsePercent(event.target.value) })}
+                />
+              </Field>
+            </div>
+            {parties.length > 2 ? (
+              <button
+                type="button"
+                className="justify-self-start text-sm text-muted-foreground underline-offset-4 hover:underline"
+                onClick={() => setParties((current) => current.filter((item) => item.id !== party.id))}
+              >
+                Quitar esta parte
+              </button>
+            ) : null}
+          </fieldset>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className={total === 100 ? "text-sm" : "text-sm text-destructive"}>Total {total}%</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" className="h-11" onClick={share}>
+            Repartir igual
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            onClick={() =>
+              setParties((current) => [...current, blankParty(crypto.randomUUID(), "Intérprete", 0)])
+            }
+          >
+            Agregar parte
+          </Button>
+        </div>
+      </div>
+      {errors.length > 0 ? (
+        <ul className="grid gap-1 text-sm text-destructive">
+          {errors.map((error) => (
+            <li key={error}>{error}</li>
+          ))}
+        </ul>
+      ) : null}
+      <Button type="submit" className="h-11 w-fit px-4">
+        Generar splitsheet
+      </Button>
+    </form>
+  )
+}

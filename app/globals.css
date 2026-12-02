@@ -10,10 +10,8 @@
   --font-sans: var(--font-outfit);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-serif: var(--font-fraunces);
+  --font-script: var(--font-caveat);
   --font-heading: var(--font-fraunces);
-  --color-oficio: var(--oficio);
-  --color-duda: var(--duda);
-  --color-otro: var(--otro);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -53,27 +51,24 @@
 }
 
 :root {
-  --background: oklch(0.925 0.02 88);
-  --foreground: oklch(0.24 0.02 55);
-  --card: oklch(0.968 0.012 92);
-  --card-foreground: oklch(0.24 0.02 55);
-  --popover: oklch(0.968 0.012 92);
-  --popover-foreground: oklch(0.24 0.02 55);
-  --primary: oklch(0.46 0.15 28);
-  --primary-foreground: oklch(0.97 0.012 90);
-  --secondary: oklch(0.91 0.018 88);
-  --secondary-foreground: oklch(0.28 0.02 55);
-  --muted: oklch(0.9 0.018 88);
-  --muted-foreground: oklch(0.46 0.022 60);
-  --accent: oklch(0.9 0.02 80);
-  --accent-foreground: oklch(0.28 0.02 55);
-  --destructive: oklch(0.46 0.15 28);
-  --border: oklch(0.84 0.02 85);
-  --input: oklch(0.78 0.02 80);
-  --ring: oklch(0.46 0.15 28);
-  --oficio: oklch(0.4 0.07 158);
-  --duda: oklch(0.48 0.09 72);
-  --otro: oklch(0.38 0.06 252);
+  --background: oklch(0.17 0.016 65);
+  --foreground: oklch(0.96 0.012 90);
+  --card: oklch(0.22 0.018 65);
+  --card-foreground: oklch(0.96 0.012 90);
+  --popover: oklch(0.22 0.018 65);
+  --popover-foreground: oklch(0.96 0.012 90);
+  --primary: oklch(0.84 0.14 85);
+  --primary-foreground: oklch(0.24 0.03 70);
+  --secondary: oklch(0.28 0.016 65);
+  --secondary-foreground: oklch(0.96 0.012 90);
+  --muted: oklch(0.27 0.014 65);
+  --muted-foreground: oklch(0.76 0.02 85);
+  --accent: oklch(0.3 0.03 75);
+  --accent-foreground: oklch(0.96 0.012 90);
+  --destructive: oklch(0.7 0.16 25);
+  --border: oklch(0.34 0.02 65);
+  --input: oklch(0.4 0.02 70);
+  --ring: oklch(0.84 0.14 85);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -130,12 +125,29 @@
   }
   html {
     @apply font-sans;
+    color-scheme: dark;
   }
   body {
     background: var(--background);
     color: var(--foreground);
   }
   ::selection {
-    background: oklch(0.46 0.15 28 / 0.22);
+    background: oklch(0.84 0.14 85 / 0.35);
+  }
+}
+
+.paper {
+  background: oklch(0.97 0.014 85);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+  main {
+    padding: 0 !important;
   }
 }

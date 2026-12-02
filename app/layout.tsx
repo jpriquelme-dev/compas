@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Caveat, Fraunces, Outfit } from "next/font/google";
 import { Suspense } from "react";
 import { Shell } from "@/components/shell";
 import "./globals.css";
@@ -16,18 +16,23 @@ const fraunces = Fraunces({
   display: "swap",
 });
 
+const caveat = Caveat({
+  subsets: ["latin"],
+  variable: "--font-caveat",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
-    default: "Quórum",
-    template: "%s · Quórum",
+    default: "Compás",
+    template: "%s · Compás",
   },
-  description:
-    "Tres voces leen tu decisión, tú firmas con fecha, y el plazo anota si tu seguridad decía la verdad.",
+  description: "Splitsheets, acuerdos, comprobantes, perfil con tus temas y demos de treinta segundos.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${outfit.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="es" className={`${outfit.variable} ${fraunces.variable} ${caveat.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Suspense fallback={<div className="min-h-full" />}>
           <Shell>{children}</Shell>

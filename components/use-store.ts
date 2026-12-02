@@ -1,8 +1,9 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
 import { getServerSnapshot, getSnapshot, subscribe } from "@/lib/store"
+import { useSyncExternalStore } from "react"
 
 export function useStore() {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  return { snapshot }
 }

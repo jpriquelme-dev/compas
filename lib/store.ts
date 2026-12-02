@@ -1,72 +1,137 @@
-import type { Decision } from "@/lib/types"
+import { SEED_POSTS } from "@/lib/catalog"
+import type { AcuerdoDoc, Doc, Post, Profile, ReceiptDoc, SplitDoc, TrackLink } from "@/lib/types"
+import { emptyProfile } from "@/lib/types"
 
-export type StoreSnapshot = {
-  decisions: Decision[]
+const KEY = "compas.v1"
+const MAX_DOCS = 80
+const MAX_POSTS = 100
+const MAX_TRACKS = 12
+
+export type Snapshot = {
   ready: boolean
   loadError: string | null
+  profile: Profile
+  documents: Doc[]
+  posts: Post[]
+  likes: string[]
+  passes: string[]
 }
 
-const KEY = "quorum.decisions.v1"
+type Saved = {
+  profile: Profile
+  documents: Doc[]
+  posts: Post[]
+  likes: string[]
+  passes: string[]
+}
 
-const serverSnapshot: StoreSnapshot = {
-  decisions: [],
+const serverSnapshot: Snapshot = {
   ready: false,
   loadError: null,
+  profile: emptyProfile(),
+  documents: [],
+  posts: [],
+  likes: [],
+  passes: [],
 }
 
-let snapshot: StoreSnapshot = serverSnapshot
+let snapshot: Snapshot = serverSnapshot
 const listeners = new Set<() => void>()
 
-if (typeof window !== "undefined") {
-  snapshot = read()
-}
-
-function emit() {
+function emit(next: Snapshot) {
+  snapshot = next
   for (const listener of listeners) listener()
 }
 
-function read(): StoreSnapshot {
+function isString(value: unknown): value is string {
+  return typeof value === "string"
+}
+
+function isProfile(value: unknown): value is Profile {
+  if (!value || typeof value !== "object") return false
+  const profile = value as Profile
+  return (
+    isString(profile.name) &&
+    (profile.role === "productor" || profile.role === "artista" || profile.role === "ambos") &&
+    isString(profile.city) &&
+    isString(profile.bio) &&
+    !!profile.links &&
+    isString(profile.links.instagram) &&
+    isString(profile.links.soundcloud) &&
+    isString(profile.links.web) &&
+    Array.isArray(profile.tracks)
+  )
+}
+
+function isDoc(value: unknown): value is Doc {
+  if (!value || typeof value !== "object") return false
+  const doc = value as Doc
+  return isString(doc.id) && (doc.kind === "split" || doc.kind === "acuerdo" || doc.kind === "comprobante")
+}
+
+function isPost(value: unknown): value is Post {
+  if (!value || typeof value !== "object") return false
+  const post = value as Post
+  return isString(post.id) && isString(post.genre) && isString(post.title) && isString(post.body) && post.sample === false
+}
+
+function readSaved(): Pick<Snapshot, "profile" | "documents" | "posts" | "likes" | "passes" | "loadError"> {
   try {
-    const raw = window.localStorage.getItem(KEY)
-    if (!raw) return { decisions: [], ready: true, loadError: null }
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) {
-      return {
-        decisions: [],
-        ready: true,
-        loadError: "El archivo local de decisiones no tiene el formato esperado.",
-      }
+    const raw = localStorage.getItem(KEY)
+    if (!raw) {
+      return { profile: emptyProfile(), documents: [], posts: [], likes: [], passes: [], loadError: null }
     }
-    const decisions = parsed.filter(isDecision)
-    const dropped = parsed.length - decisions.length
+    const parsed = JSON.parse(raw) as Partial<Saved>
     return {
-      decisions,
-      ready: true,
-      loadError: dropped > 0 ? "Dejé fuera un registro que no pude leer." : null,
+      profile: isProfile(parsed.profile) ? parsed.profile : emptyProfile(),
+      documents: Array.isArray(parsed.documents) ? parsed.documents.filter(isDoc).slice(0, MAX_DOCS) : [],
+      posts: Array.isArray(parsed.posts) ? parsed.posts.filter(isPost).slice(0, MAX_POSTS) : [],
+      likes: Array.isArray(parsed.likes) ? parsed.likes.filter(isString) : [],
+      passes: Array.isArray(parsed.passes) ? parsed.passes.filter(isString) : [],
+      loadError: null,
     }
   } catch {
     return {
-      decisions: [],
-      ready: true,
-      loadError: "No pude leer las decisiones guardadas en este navegador.",
+      profile: emptyProfile(),
+      documents: [],
+      posts: [],
+      likes: [],
+      passes: [],
+      loadError: "No pude leer lo guardado en este navegador.",
     }
   }
 }
 
-function persist(next: StoreSnapshot) {
-  snapshot = next
+function persist(next: Snapshot) {
+  emit(next)
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(next.decisions))
-    if (snapshot.loadError?.startsWith("No pude guardar")) {
-      snapshot = { ...snapshot, loadError: null }
+    const body: Saved = {
+      profile: next.profile,
+      documents: next.documents,
+      posts: next.posts,
+      likes: next.likes,
+      passes: next.passes,
     }
+    localStorage.setItem(KEY, JSON.stringify(body))
   } catch {
-    snapshot = {
-      ...next,
-      loadError: "No pude guardar. Este navegador bloqueó el almacenamiento o está lleno.",
-    }
+    emit({ ...next, loadError: "No se pudo guardar. El navegador no tiene espacio." })
   }
-  emit()
+}
+
+function current(): Snapshot {
+  return snapshot.ready ? snapshot : { ...snapshot, ...readSaved(), ready: true }
+}
+
+if (typeof window !== "undefined") {
+  snapshot = { ...serverSnapshot, ...readSaved(), ready: true }
+}
+
+export function getSnapshot(): Snapshot {
+  return snapshot
+}
+
+export function getServerSnapshot(): Snapshot {
+  return serverSnapshot
 }
 
 export function subscribe(listener: () => void): () => void {
@@ -74,38 +139,119 @@ export function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function getSnapshot(): StoreSnapshot {
-  return snapshot
+export function saveProfile(profile: Profile) {
+  const next = current()
+  persist({ ...next, profile: { ...profile, tracks: profile.tracks.slice(0, MAX_TRACKS) }, loadError: null })
 }
 
-export function getServerSnapshot(): StoreSnapshot {
-  return serverSnapshot
-}
-
-export function upsertDecision(decision: Decision) {
-  const current = getSnapshot()
-  const exists = current.decisions.some((item) => item.id === decision.id)
-  const decisions = exists
-    ? current.decisions.map((item) => (item.id === decision.id ? decision : item))
-    : [decision, ...current.decisions]
-  persist({ decisions, ready: true, loadError: current.loadError })
-}
-
-export function deleteDecision(id: string) {
-  const current = getSnapshot()
+export function addTrack(track: TrackLink) {
+  const next = current()
+  if (next.profile.tracks.some((item) => item.spotifyId === track.spotifyId)) return
   persist({
-    decisions: current.decisions.filter((item) => item.id !== id),
-    ready: true,
-    loadError: current.loadError,
+    ...next,
+    loadError: null,
+    profile: { ...next.profile, tracks: [track, ...next.profile.tracks].slice(0, MAX_TRACKS) },
   })
 }
 
-export function clearDecisions() {
-  persist({ decisions: [], ready: true, loadError: null })
+export function removeTrack(id: string) {
+  const next = current()
+  persist({
+    ...next,
+    loadError: null,
+    profile: { ...next.profile, tracks: next.profile.tracks.filter((track) => track.id !== id) },
+  })
 }
 
-function isDecision(value: unknown): value is Decision {
-  if (!value || typeof value !== "object") return false
-  const decision = value as Partial<Decision>
-  return typeof decision.id === "string" && typeof decision.title === "string" && Array.isArray(decision.options)
+export function upsertDoc(doc: Doc) {
+  const next = current()
+  const documents = [doc, ...next.documents.filter((item) => item.id !== doc.id)].slice(0, MAX_DOCS)
+  persist({ ...next, documents, loadError: null })
+}
+
+export function replaceDoc(doc: Doc) {
+  const next = current()
+  persist({
+    ...next,
+    loadError: null,
+    documents: next.documents.map((item) => (item.id === doc.id ? doc : item)),
+  })
+}
+
+export function deleteDoc(id: string) {
+  const next = current()
+  persist({ ...next, loadError: null, documents: next.documents.filter((doc) => doc.id !== id) })
+}
+
+export function signSplitParty(docId: string, partyId: string, name: string, at: string) {
+  const next = current()
+  const doc = next.documents.find((item) => item.id === docId)
+  if (!doc || doc.kind !== "split") return
+  const updated: SplitDoc = {
+    ...doc,
+    parties: doc.parties.map((party) =>
+      party.id === partyId ? { ...party, signedName: name.trim(), signedAt: at } : party,
+    ),
+  }
+  replaceDoc(updated)
+}
+
+export function signAcuerdo(docId: string, side: "client" | "worker", name: string, at: string) {
+  const next = current()
+  const doc = next.documents.find((item) => item.id === docId)
+  if (!doc || doc.kind !== "acuerdo") return
+  const updated: AcuerdoDoc =
+    side === "client"
+      ? { ...doc, clientSignedName: name.trim(), clientSignedAt: at }
+      : { ...doc, workerSignedName: name.trim(), workerSignedAt: at }
+  replaceDoc(updated)
+}
+
+export function signReceipt(docId: string, name: string, at: string) {
+  const next = current()
+  const doc = next.documents.find((item) => item.id === docId)
+  if (!doc || doc.kind !== "comprobante") return
+  const updated: ReceiptDoc = { ...doc, signedName: name.trim(), signedAt: at }
+  replaceDoc(updated)
+}
+
+export function addPost(post: Post) {
+  const next = current()
+  persist({ ...next, loadError: null, posts: [post, ...next.posts].slice(0, MAX_POSTS) })
+}
+
+export function deletePost(id: string) {
+  const next = current()
+  persist({ ...next, loadError: null, posts: next.posts.filter((post) => post.id !== id) })
+}
+
+export function forgetDemo(id: string) {
+  const next = current()
+  persist({
+    ...next,
+    loadError: null,
+    likes: next.likes.filter((item) => item !== id),
+    passes: next.passes.filter((item) => item !== id),
+  })
+}
+
+export function markDemo(id: string, vote: "like" | "pass") {
+  const next = current()
+  const likes = next.likes.filter((item) => item !== id)
+  const passes = next.passes.filter((item) => item !== id)
+  persist({
+    ...next,
+    loadError: null,
+    likes: vote === "like" ? [id, ...likes] : likes,
+    passes: vote === "pass" ? [id, ...passes] : passes,
+  })
+}
+
+export function clearPasses() {
+  const next = current()
+  persist({ ...next, loadError: null, passes: [] })
+}
+
+export function visiblePosts(userPosts: Post[]): Post[] {
+  return [...userPosts, ...SEED_POSTS].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }

@@ -1,5 +1,10 @@
-import { MesaHome } from "@/components/mesa-home"
+import type { Metadata } from "next"
+import { Desk } from "@/components/desk"
+
+export const metadata: Metadata = {
+  title: "Compás",
+}
 
 export default function Page() {
-  return <MesaHome />
+  return <Desk />
 }

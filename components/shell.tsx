@@ -3,13 +3,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
-import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 const LINKS = [
-  { href: "/", label: "Mesa" },
-  { href: "/estudio", label: "Caso" },
-  { href: "/calibracion", label: "Calibración" },
+  { href: "/documentos", label: "Documentos" },
+  { href: "/demos", label: "Demos" },
+  { href: "/comunidad", label: "Comunidad" },
+  { href: "/perfil", label: "Perfil" },
 ]
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -17,40 +17,34 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="border-b border-border/80">
+      <header className="no-print border-b border-border/80">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
           <Link href="/" className="inline-flex items-center gap-2 font-serif text-xl tracking-tight">
-            <span className="grid size-7 place-items-center rounded-full border border-primary font-serif text-xs text-primary">
-              Q
+            <span className="grid size-7 place-items-center rounded-full bg-primary text-xs font-sans font-semibold text-primary-foreground">
+              C
             </span>
-            Quórum
+            Compás
           </Link>
-          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <nav className="flex max-w-full gap-x-5 gap-y-2 overflow-x-auto text-sm">
             {LINKS.map((link) => {
-              const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href)
+              const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "text-muted-foreground transition-colors hover:text-foreground",
-                    active && "text-foreground",
-                  )}
+                  className={cn("shrink-0 text-muted-foreground hover:text-foreground", active && "text-foreground")}
                 >
                   {link.label}
                 </Link>
               )
             })}
-            <Link href="/nueva" className={buttonVariants({ size: "lg", className: "h-9 px-3.5" })}>
-              Nueva decisión
-            </Link>
           </nav>
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:py-12">{children}</main>
-      <footer className="mx-auto w-full max-w-5xl px-5 pt-4 pb-10 text-sm text-muted-foreground">
-        Tus decisiones viven en este navegador. Quórum no tiene cuenta ni servidor.
+      <footer className="no-print mx-auto w-full max-w-5xl px-5 pt-2 pb-10 text-sm text-muted-foreground">
+        Tus documentos, tu perfil y los mensajes que escribes viven en este navegador.
       </footer>
     </>
   )
