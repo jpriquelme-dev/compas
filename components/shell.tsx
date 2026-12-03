@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useSyncExternalStore, type ReactNode } from "react"
 import { Bell, CircleHelp, CreditCard, FileText, Flame, Home, Link2, LogOut, MessagesSquare, PanelLeft, Shield, UserRound, Users, Wallet } from "lucide-react"
 import { LoginScreen } from "@/components/login-screen"
 import { ProfileSetup } from "@/components/profile-setup"
@@ -11,6 +11,7 @@ import { useSession } from "@/components/use-session"
 import { useStore } from "@/components/use-store"
 import { useOwner } from "@/components/use-owner"
 import { logoutAccount } from "@/lib/auth"
+import { setPlan } from "@/lib/store"
 import { getNotices, getServerNotices, subscribeNotices } from "@/lib/notices"
 import { cn } from "@/lib/utils"
 
@@ -59,6 +60,20 @@ export function Shell({ children }: { children: ReactNode }) {
   }
 
   const signing = pathname.startsWith("/firmar")
+  useEffect(() => {
+    if (!session.account) return
+    let live = true
+    void fetch("/api/billing/plan")
+      .then(async (response) => {
+        if (!response.ok || !live) return
+        const body = (await response.json()) as { plan?: string }
+        if (body.plan === "studio" || body.plan === "vip") setPlan(body.plan)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [session.account])
   const notices = useSyncExternalStore(subscribeNotices, getNotices, getServerNotices)
   const unread = notices.filter((notice) => !notice.read).length
   if (!session.ready) return <Pending label="Abriendo Compás…" />

@@ -1,5 +1,7 @@
-import { chargeCurrency, chargePaypalHost, dropCharge, ownsCharge, peekCharge } from "@/lib/charges"
+import { chargeCurrency, chargePaypalHost, chargeViewer, dropCharge, ownsCharge, peekCharge } from "@/lib/charges"
 import { PLAN_PRICE, PLAN_USD } from "@/lib/plans"
+import { savePlan } from "@/lib/subscriptions"
+import { requirePerson } from "@/lib/viewer"
 
 const hits = new Map<string, { n: number; t: number }>()
 
@@ -16,6 +18,8 @@ function allow(ip: string): boolean {
 }
 
 export async function POST(request: Request) {
+  const identity = await requirePerson(request)
+  if (identity instanceof Response) return identity
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"
   if (!allow(ip)) return Response.json({ error: "Demasiados intentos. Espera un minuto." }, { status: 429 })
 
@@ -34,6 +38,10 @@ export async function POST(request: Request) {
   const charge = peekCharge(token)
   if (!charge) return Response.json({ error: "Ese pago no está pendiente en este servidor." }, { status: 404 })
   if (!/^[A-Za-z0-9_-]{43}$/.test(proof) || !ownsCharge(token, proof)) {
+    return Response.json({ error: "Este pago pertenece a otra sesión." }, { status: 403 })
+  }
+  const viewer = chargeViewer(token)
+  if (viewer && viewer !== identity.sub) {
     return Response.json({ error: "Este pago pertenece a otra sesión." }, { status: 403 })
   }
 
@@ -55,6 +63,7 @@ export async function POST(request: Request) {
         return Response.json({ error: "Webpay no autorizó ese monto." }, { status: 402 })
       }
       dropCharge(token)
+      await savePlan(identity.sub, charge.plan, "webpay")
       return Response.json({ ok: true, plan: charge.plan })
     } catch {
       return Response.json({ error: "Webpay no respondió." }, { status: 502 })
@@ -95,6 +104,7 @@ export async function POST(request: Request) {
       return Response.json({ error: "PayPal no confirmó ese plan." }, { status: 402 })
     }
     dropCharge(token)
+    await savePlan(identity.sub, charge.plan, "paypal")
     return Response.json({ ok: true, plan: charge.plan })
   } catch {
     return Response.json({ error: "PayPal no respondió." }, { status: 502 })

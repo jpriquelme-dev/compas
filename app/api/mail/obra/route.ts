@@ -3,6 +3,7 @@ import { sql } from "@/lib/db"
 import { formatDay } from "@/lib/format"
 import { appOrigin, deliverMail } from "@/lib/mail"
 import { cleanEmail, obraRecipients } from "@/lib/recipients"
+import { requirePerson } from "@/lib/viewer"
 
 const hits = new Map<string, { n: number; t: number }>()
 
@@ -19,12 +20,14 @@ function allow(ip: string): boolean {
 }
 
 export async function POST(request: Request) {
+  const identity = await requirePerson(request)
+  if (identity instanceof Response) return identity
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"
   if (!allow(ip)) return Response.json({ error: "Demasiados avisos. Espera un minuto." }, { status: 429 })
   let song = ""
   let date = ""
   let docId = ""
-  let ownerEmail = ""
+  const ownerEmail = identity.email.trim().toLowerCase()
   let people: { name: string; email: string; role: string }[] = []
   try {
     const body = (await request.json()) as {
@@ -37,7 +40,6 @@ export async function POST(request: Request) {
     song = (body.song || "").trim().slice(0, 120)
     date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date || "" : ""
     docId = (body.docId || "").trim().slice(0, 80)
-    ownerEmail = cleanEmail(body.ownerEmail || "")
     people = (body.people || []).slice(0, 12).map((person) => ({
       name: (person.name || "").trim().slice(0, 80),
       email: person.email || "",
@@ -55,9 +57,9 @@ export async function POST(request: Request) {
     const token = randomBytes(24).toString("base64url")
     const paper = [`Splitsheet`, song, date ? formatDay(date) : "", `${person.name} · ${role}`].filter(Boolean).join("\n")
     await sql(
-      `insert into sign_requests (token, doc_id, signer_email, signer_name, role_label, owner_email, title, body)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [token, docId, person.email, person.name, role, ownerEmail, song, paper],
+      `insert into sign_requests (token, doc_id, signer_email, signer_name, role_label, owner_email, owner_sub, title, body)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [token, docId, person.email, person.name, role, ownerEmail, identity.sub, song, paper],
     )
     const link = `${origin}/firmar/${token}`
     const text = `Hola ${person.name}.\n\nSe agregó la obra ${song} en Compás.\nFecha: ${date ? formatDay(date) : "sin fecha"}.\n\nPara firmar el reparto, abre este enlace:\n${link}\n`

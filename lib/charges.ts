@@ -6,6 +6,7 @@ type Charge = {
   proofHash: string
   paypalHost?: string
   currency: "CLP" | "USD"
+  viewerSub?: string
 }
 
 const pending = new Map<string, Charge>()
@@ -21,8 +22,13 @@ export function rememberCharge(
   proof: string,
   paypalHost?: string,
   currency: "CLP" | "USD" = "CLP",
+  viewerSub?: string,
 ) {
-  pending.set(token, { plan, amount, proofHash: hashProof(proof), paypalHost, currency })
+  pending.set(token, { plan, amount, proofHash: hashProof(proof), paypalHost, currency, viewerSub })
+}
+
+export function chargeViewer(token: string): string {
+  return pending.get(token)?.viewerSub || ""
 }
 
 export function chargeCurrency(token: string): "CLP" | "USD" {
