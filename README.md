@@ -20,6 +20,10 @@ Lo que escribes queda en este navegador. La firma es el nombre anotado en el pap
 
 Sin credenciales, pega el enlace del tema, el álbum, el artista o la playlist. Con credenciales, la búsqueda usa el flujo client-credentials y no expone el secreto al navegador. Copia `.env.example` a `.env.local` y completa los dos valores. No hace falta para probar el resto.
 
+## Publicación
+
+Los cambios de `main` se publican solos cuando un pull request se fusiona en esa rama.
+
 ## Correrlo
 
 ```bash
