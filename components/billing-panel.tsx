@@ -1,0 +1,122 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { Pending } from "@/components/panel"
+import { useStore } from "@/components/use-store"
+import { ACCENTS, PLAN_PRICE } from "@/lib/plans"
+import { formatCLP } from "@/lib/format"
+import { setAccent, setPlan } from "@/lib/store"
+import type { PlanId } from "@/lib/types"
+
+function safePayUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === "https:" && (url.hostname.endsWith("paypal.com") || url.hostname.endsWith("transbank.cl"))
+  } catch {
+    return false
+  }
+}
+
+const CARDS: { id: PlanId; name: string; points: string[] }[] = [
+  { id: "free", name: "Compás Free", points: ["$0", "2 documentos nuevos por día", "8 likes por día", "Descubre"] },
+  { id: "studio", name: "Compás Studio", points: ["$4.990 al mes", "Documentos y likes sin tope", "Ver quién te dio like", "Chat y reportes"] },
+  { id: "vip", name: "Compás VIP", points: ["$9.990 al mes", "Todo lo de Studio", "Color de acento", "Sin topes"] },
+]
+
+export function BillingPanel() {
+  const { snapshot } = useStore()
+  const [notice, setNotice] = useState("")
+  const [pending, setPending] = useState(false)
+
+  if (!snapshot.ready) return <Pending label="Abriendo los planes…" />
+
+  async function pay(plan: "studio" | "vip", provider: "webpay" | "paypal") {
+    setPending(true)
+    setNotice("")
+    const response = await fetch("/api/billing/checkout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plan, provider }),
+    })
+    const body = (await response.json()) as { url?: string; error?: string }
+    setPending(false)
+    if (body.url && safePayUrl(body.url)) {
+      const link = document.createElement("a")
+      link.href = body.url
+      link.rel = "noreferrer"
+      link.click()
+      return
+    }
+    setNotice(body.error || "Ese medio de pago no está conectado.")
+  }
+
+  return (
+    <div className="grid gap-6">
+      <div>
+        <h1 className="text-4xl">Suscripción</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Hoy tienes {snapshot.plan === "free" ? "Free" : snapshot.plan === "studio" ? "Studio" : "VIP"}. Webpay y PayPal cobran cuando el comercio está conectado. Probar el plan aquí no hace un cargo.
+        </p>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-3">
+        {CARDS.map((card) => (
+          <article key={card.id} className={snapshot.plan === card.id ? "rounded-2xl border border-primary bg-card p-5" : "rounded-2xl border border-border bg-card p-5"}>
+            <h2 className="text-2xl">{card.name}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{card.id === "free" ? "Incluido" : formatCLP(PLAN_PRICE[card.id]) + " / mes"}</p>
+            <ul className="mt-4 grid gap-1 text-sm">
+              {card.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+            {card.id === "free" ? (
+              <button type="button" className="mt-4 h-11 w-full rounded-md border border-border text-sm font-bold" onClick={() => setPlan("free")}>
+                Usar Free
+              </button>
+            ) : (
+              <div className="mt-4 grid gap-2">
+                <button type="button" className="h-11 rounded-md bg-primary text-sm font-bold text-primary-foreground" disabled={pending} onClick={() => void pay(card.id as "studio" | "vip", "webpay")}>
+                  Pagar con Webpay
+                </button>
+                <button type="button" className="h-11 rounded-md border border-border text-sm font-bold" disabled={pending} onClick={() => void pay(card.id as "studio" | "vip", "paypal")}>
+                  Pagar con PayPal
+                </button>
+                <button
+                  type="button"
+                  className="h-11 rounded-md text-sm text-muted-foreground"
+                  onClick={() => {
+                    setPlan(card.id)
+                    setNotice(`${card.name} quedó activo en este navegador, sin cobro.`)
+                  }}
+                >
+                  Probar sin cobrar
+                </button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+      {notice ? <p className="text-sm">{notice}</p> : null}
+      {snapshot.plan === "vip" ? (
+        <section className="rounded-2xl bg-card p-5">
+          <h2 className="text-xl">Color de acento</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {ACCENTS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={color}
+                className="size-10 rounded-full border border-white/20"
+                style={{ background: color }}
+                onClick={() => setAccent(color)}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+      <Link href="/reportes" className="text-sm font-bold text-primary">
+        Ver reportes
+      </Link>
+    </div>
+  )
+}

@@ -35,7 +35,7 @@ export function ReceiptForm() {
     setErrors(nextErrors)
     if (nextErrors.length > 0) return
     const id = crypto.randomUUID()
-    upsertDoc({
+    const blocked = upsertDoc({
       id,
       kind: "comprobante",
       sample: false,
@@ -54,6 +54,10 @@ export function ReceiptForm() {
       acuerdoId: null,
       attachments: [],
     })
+    if (blocked) {
+      setErrors([blocked])
+      return
+    }
     router.push(`/documentos/${id}`)
   }
 

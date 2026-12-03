@@ -48,7 +48,7 @@ export function AcuerdoForm() {
     setErrors(nextErrors)
     if (nextErrors.length > 0) return
     const id = crypto.randomUUID()
-    upsertDoc({
+    const blocked = upsertDoc({
       id,
       kind: "acuerdo",
       sample: false,
@@ -69,6 +69,10 @@ export function AcuerdoForm() {
       workerSignedAt: null,
       attachments: [],
     })
+    if (blocked) {
+      setErrors([blocked])
+      return
+    }
     router.push(`/documentos/${id}`)
   }
 

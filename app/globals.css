@@ -155,6 +155,15 @@
   letter-spacing: 0;
 }
 
+.google-slot {
+  display: flex;
+  justify-content: center;
+}
+
+.google-slot > div {
+  margin-inline: auto;
+}
+
 @media print {
   .no-print,
   aside {

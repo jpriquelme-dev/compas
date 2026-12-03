@@ -1,6 +1,9 @@
 import { SEED_POSTS } from "@/lib/catalog"
-import type { AcuerdoDoc, Attachment, Doc, Post, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
+import { ACCENTS, documentLimitMessage, likeLimitMessage, planAllows } from "@/lib/plans"
+import type { AcuerdoDoc, Attachment, ChatThread, Doc, PlanId, Post, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
 import { emptyProfile } from "@/lib/types"
+
+const INCOMING_SEED = ["isla", "nina", "kenji"]
 
 const LEGACY_KEY = "compas.v1"
 const MAX_DOCS = 80
@@ -18,6 +21,12 @@ export type Snapshot = {
   passes: string[]
   connections: string[]
   notes: WorkNote[]
+  plan: PlanId
+  incoming: string[]
+  inboxSeeded: boolean
+  chats: ChatThread[]
+  likeStamps: string[]
+  accent: string
 }
 
 type Saved = {
@@ -28,6 +37,12 @@ type Saved = {
   passes: string[]
   connections: string[]
   notes: WorkNote[]
+  plan: PlanId
+  incoming: string[]
+  inboxSeeded: boolean
+  chats: ChatThread[]
+  likeStamps: string[]
+  accent: string
 }
 
 let activeId: string | null = null
@@ -44,6 +59,12 @@ const emptyData = {
   passes: [] as string[],
   connections: [] as string[],
   notes: [] as WorkNote[],
+  plan: "free" as PlanId,
+  incoming: INCOMING_SEED,
+  inboxSeeded: true,
+  chats: [] as ChatThread[],
+  likeStamps: [] as string[],
+  accent: "",
 }
 
 const serverSnapshot: Snapshot = {
@@ -150,12 +171,36 @@ function normalizePost(post: Post): Post {
   }
 }
 
+function asPlan(value: unknown): PlanId {
+  return value === "studio" || value === "vip" ? value : "free"
+}
+
+function readChats(value: unknown): ChatThread[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((thread): thread is ChatThread => !!thread && isString(thread.personId) && Array.isArray(thread.messages))
+    .slice(0, 40)
+    .map((thread) => ({
+      personId: thread.personId,
+      messages: thread.messages
+        .filter((message) => message && (message.from === "me" || message.from === "them") && isString(message.body) && isString(message.id))
+        .slice(-40)
+        .map((message) => ({
+          id: message.id,
+          from: message.from,
+          body: message.body.slice(0, 500),
+          createdAt: isString(message.createdAt) ? message.createdAt : new Date().toISOString(),
+        })),
+    }))
+}
+
 function readSaved(): Omit<Snapshot, "ready"> {
   if (!activeId) return { ...emptyData, profile: emptyProfile(), loadError: null }
   try {
     const raw = localStorage.getItem(storageKey())
     if (!raw) return { ...emptyData, profile: emptyProfile(), loadError: null }
     const parsed = JSON.parse(raw) as Partial<Saved>
+    const seeded = parsed.inboxSeeded === true
     return {
       profile: isProfile(parsed.profile) ? normalizeProfile(parsed.profile) : emptyProfile(),
       documents: Array.isArray(parsed.documents) ? parsed.documents.filter(isDoc).slice(0, MAX_DOCS).map(normalizeDoc) : [],
@@ -169,6 +214,12 @@ function readSaved(): Omit<Snapshot, "ready"> {
               !!note && isString(note.id) && isString(note.personId) && isString(note.body) && isString(note.createdAt),
           )
         : [],
+      plan: asPlan(parsed.plan),
+      incoming: seeded && Array.isArray(parsed.incoming) ? parsed.incoming.filter(isString) : INCOMING_SEED,
+      inboxSeeded: true,
+      chats: readChats(parsed.chats),
+      likeStamps: Array.isArray(parsed.likeStamps) ? parsed.likeStamps.filter(isString).slice(-200) : [],
+      accent: isString(parsed.accent) && ACCENTS.includes(parsed.accent as (typeof ACCENTS)[number]) ? parsed.accent : "",
       loadError: null,
     }
   } catch {
@@ -188,6 +239,12 @@ function persist(next: Snapshot) {
       passes: next.passes,
       connections: next.connections,
       notes: next.notes,
+      plan: next.plan,
+      incoming: next.incoming,
+      inboxSeeded: next.inboxSeeded,
+      chats: next.chats,
+      likeStamps: next.likeStamps,
+      accent: next.accent,
     }
     localStorage.setItem(storageKey(), JSON.stringify(body))
   } catch {
@@ -247,10 +304,16 @@ export function removeTrack(id: string) {
   })
 }
 
-export function upsertDoc(doc: Doc) {
+export function upsertDoc(doc: Doc): string | null {
   const next = current()
+  const exists = next.documents.some((item) => item.id === doc.id)
+  if (!doc.sample && !exists) {
+    const blocked = documentLimitMessage(next.plan, next.documents)
+    if (blocked) return blocked
+  }
   const documents = [doc, ...next.documents.filter((item) => item.id !== doc.id)].slice(0, MAX_DOCS)
   persist({ ...next, documents, loadError: null })
+  return null
 }
 
 export function replaceDoc(doc: Doc) {
@@ -319,16 +382,80 @@ export function forgetDemo(id: string) {
   })
 }
 
-export function markDemo(id: string, vote: "like" | "pass") {
+const OPENERS: Record<string, string> = {
+  isla: "Escuché el boceto. Si el like es mutuo, armemos la sesión en Ñuñoa.",
+  nina: "Me sirve tu sonido. Cuéntame qué tema quieres cerrar.",
+  kenji: "El reparto de Marea puede quedar en un splitsheet. ¿Lo vemos?",
+}
+
+function withThread(chats: ChatThread[], personId: string): ChatThread[] {
+  if (chats.some((thread) => thread.personId === personId)) return chats
+  return [
+    {
+      personId,
+      messages: [
+        {
+          id: `open-${personId}`,
+          from: "them",
+          body: OPENERS[personId] || "Like mutuo. Este perfil es de muestra y el mensaje queda en este navegador.",
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    },
+    ...chats,
+  ]
+}
+
+export function markDemo(id: string, vote: "like" | "pass"): string | null {
   const next = current()
+  const already = next.likes.includes(id)
+  if (vote === "like" && !already) {
+    const blocked = likeLimitMessage(next.plan, next.likeStamps)
+    if (blocked) return blocked
+  }
   const likes = next.likes.filter((item) => item !== id)
   const passes = next.passes.filter((item) => item !== id)
+  const mutual = vote === "like" && next.incoming.includes(id)
   persist({
     ...next,
     loadError: null,
     likes: vote === "like" ? [id, ...likes] : likes,
     passes: vote === "pass" ? [id, ...passes] : passes,
+    likeStamps: vote === "like" && !already ? [new Date().toISOString(), ...next.likeStamps].slice(0, 200) : next.likeStamps,
+    chats: mutual ? withThread(next.chats, id) : next.chats,
   })
+  return null
+}
+
+export function setPlan(plan: PlanId) {
+  const next = current()
+  persist({ ...next, loadError: null, plan, accent: plan === "vip" ? next.accent : "" })
+}
+
+export function setAccent(accent: string): string | null {
+  const next = current()
+  if (!planAllows(next.plan, "custom")) return "El color de acento es de VIP."
+  if (!ACCENTS.includes(accent as (typeof ACCENTS)[number])) return "Ese color no está en la paleta."
+  persist({ ...next, loadError: null, accent })
+  return null
+}
+
+export function sendMessage(personId: string, body: string): string | null {
+  const next = current()
+  const text = body.trim().slice(0, 500)
+  if (text.length < 1) return "Escribe un mensaje."
+  if (!planAllows(next.plan, "chat")) return "El chat se abre con Studio o VIP."
+  if (!next.likes.includes(personId) || !next.incoming.includes(personId)) return "El chat espera un like mutuo."
+  const chats = withThread(next.chats, personId).map((thread) =>
+    thread.personId === personId
+      ? {
+          ...thread,
+          messages: [...thread.messages, { id: crypto.randomUUID(), from: "me" as const, body: text, createdAt: new Date().toISOString() }].slice(-40),
+        }
+      : thread,
+  )
+  persist({ ...next, loadError: null, chats })
+  return null
 }
 
 export function clearPasses() {

@@ -67,8 +67,8 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
   }, [onError])
 
   return (
-    <div className="grid gap-2">
-      <div ref={host} />
+    <div className="flex flex-col items-center gap-2 text-center">
+      <div ref={host} className="google-slot w-full" />
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
     </div>
   )

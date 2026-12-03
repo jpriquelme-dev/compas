@@ -117,6 +117,20 @@ export type Post = {
 
 export type KitName = "dembow" | "trap" | "house" | "pop" | "folk" | "rock" | "jazz"
 
+export type PlanId = "free" | "studio" | "vip"
+
+export type ChatMessage = {
+  id: string
+  from: "me" | "them"
+  body: string
+  createdAt: string
+}
+
+export type ChatThread = {
+  personId: string
+  messages: ChatMessage[]
+}
+
 export type WorkNote = {
   id: string
   personId: string

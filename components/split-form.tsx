@@ -42,7 +42,7 @@ export function SplitForm() {
     setErrors(nextErrors)
     if (nextErrors.length > 0) return
     const id = crypto.randomUUID()
-    upsertDoc({
+    const blocked = upsertDoc({
       id,
       kind: "split",
       sample: false,
@@ -59,6 +59,10 @@ export function SplitForm() {
       })),
       attachments: [],
     })
+    if (blocked) {
+      setErrors([blocked])
+      return
+    }
     router.push(`/documentos/${id}`)
   }
 

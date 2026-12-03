@@ -3,32 +3,39 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
-import { FileText, Home, LogOut, MessagesSquare, UserRound, Users, Wallet } from "lucide-react"
+import { CircleHelp, CreditCard, FileText, Flame, Home, LogOut, MessagesSquare, UserRound, Users, Wallet } from "lucide-react"
 import { LoginScreen } from "@/components/login-screen"
 import { Pending } from "@/components/panel"
 import { useSession } from "@/components/use-session"
+import { useStore } from "@/components/use-store"
 import { logoutAccount } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 const LINKS = [
   { href: "/", label: "Inicio", icon: Home, exact: true },
+  { href: "/descubre", label: "Descubre", icon: Flame },
   { href: "/documentos", label: "Documentos", icon: FileText },
   { href: "/pagos", label: "Pagos", icon: Wallet },
   { href: "/red", label: "Red", icon: Users },
   { href: "/comunidad", label: "Comunidad", icon: MessagesSquare },
   { href: "/perfil", label: "Perfil", icon: UserRound },
+  { href: "/suscripcion", label: "Suscripción", icon: CreditCard },
+  { href: "/ayuda", label: "Ayuda", icon: CircleHelp },
 ]
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const session = useSession()
+  const { snapshot } = useStore()
 
   if (!session.ready) return <Pending label="Abriendo Compás…" />
   if (!session.account) return <LoginScreen />
 
+  const accent = snapshot.ready && snapshot.plan === "vip" ? snapshot.accent : ""
+
   return (
-    <div className="app-frame min-h-svh">
-      <aside className="no-print fixed inset-y-0 left-0 z-20 flex w-16 flex-col items-center bg-sidebar py-4">
+    <div className="app-frame min-h-svh" style={accent ? { ["--primary" as string]: accent } : undefined}>
+      <aside className="no-print fixed inset-y-0 left-0 z-20 flex w-16 flex-col items-center overflow-y-auto bg-sidebar py-4">
         <nav className="flex flex-1 flex-col items-center gap-2" aria-label="Secciones">
           {LINKS.map((link) => {
             const active = link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`)

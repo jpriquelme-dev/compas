@@ -16,6 +16,7 @@ export function Network() {
   const { snapshot } = useStore()
   const [genre, setGenre] = useState("Todos")
   const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [likeError, setLikeError] = useState("")
   if (!snapshot.ready) return <Pending label="Abriendo la red…" />
 
   const people = PRODUCERS.filter((person) => genre === "Todos" || person.genres.includes(genre))
@@ -33,7 +34,8 @@ export function Network() {
         </p>
       </div>
       <section className="grid gap-3">
-        <h2 className="font-serif text-2xl">Liked</h2>
+        <h2 className="text-2xl">Liked</h2>
+        {likeError ? <p className="text-sm text-destructive">{likeError}</p> : null}
         {liked.length === 0 ? (
           <p className="text-sm text-muted-foreground">Cuando marques Liked en un perfil, queda en este apartado.</p>
         ) : (
@@ -101,7 +103,10 @@ export function Network() {
                     type="button"
                     variant={starred ? "default" : "outline"}
                     className="h-11"
-                    onClick={() => (starred ? forgetDemo(person.id) : markDemo(person.id, "like"))}
+                    onClick={() => {
+                    const message = starred ? (forgetDemo(person.id), "") : markDemo(person.id, "like")
+                    setLikeError(message || "")
+                  }}
                   >
                     {starred ? "Liked" : "Marcar liked"}
                   </Button>

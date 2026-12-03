@@ -1,6 +1,6 @@
 import { sampleDocs } from "@/lib/docs"
 import { passwordIssues } from "@/lib/password"
-import { bindAccount, getSnapshot, markDemo, saveProfile, toggleConnection, upsertDoc } from "@/lib/store"
+import { bindAccount, getSnapshot, markDemo, saveProfile, setPlan, toggleConnection, upsertDoc } from "@/lib/store"
 
 const ACCOUNTS_KEY = "compas.accounts.v1"
 const SESSION_KEY = "compas.session.v1"
@@ -178,6 +178,7 @@ export async function enterDemo(): Promise<void> {
     writeAccounts([...accounts, account])
   }
   publish(account)
+  if (getSnapshot().plan === "free") setPlan("studio")
   const snap = getSnapshot()
   if (!snap.profile.name) {
     saveProfile({
