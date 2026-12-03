@@ -10,6 +10,7 @@ import { Field } from "@/components/field"
 import { useStore } from "@/components/use-store"
 import { SpotifyTrack } from "@/components/spotify-track"
 import { parseSpotify } from "@/lib/spotify"
+import { PROS } from "@/lib/useful-links"
 import { compressImage } from "@/lib/images"
 import { addProfilePhoto, addTrack, removeProfilePhoto, removeTrack, saveProfile, setProfilePhoto } from "@/lib/store"
 import type { Profile, Role, TrackLink } from "@/lib/types"
@@ -38,6 +39,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
   const [searching, setSearching] = useState(false)
   const [searchNote, setSearchNote] = useState("")
   const [found, setFound] = useState<FoundTrack[]>([])
+  const [otherPro, setOtherPro] = useState(() => Boolean(initial.pro) && !PROS.some((item) => item.name === initial.pro))
 
   function patch(partial: Partial<Profile>) {
     setSaved(false)
@@ -56,6 +58,8 @@ function ProfileForm({ initial }: { initial: Profile }) {
         soundcloud: draft.links.soundcloud.trim(),
         web: draft.links.web.trim(),
       },
+      ipi: draft.ipi.replace(/\D/g, "").slice(0, 11),
+      pro: draft.pro.trim(),
     })
     setSaved(true)
   }
@@ -198,6 +202,48 @@ function ProfileForm({ initial }: { initial: Profile }) {
             </Button>
           ))}
         </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="IPI" htmlFor="ipi" hint="El número de autor o editor. De 9 a 11 dígitos.">
+            <Input
+              id="ipi"
+              className="h-11"
+              inputMode="numeric"
+              value={draft.ipi}
+              placeholder="00123456789"
+              onChange={(event) => patch({ ipi: event.target.value.replace(/\D/g, "").slice(0, 11) })}
+            />
+          </Field>
+          <Field label="PRO" htmlFor="pro" hint="La sociedad que cobra tu ejecución.">
+            <select
+              id="pro"
+              className="h-11 w-full rounded-md border border-border bg-[#12171b] px-3 text-sm"
+              value={otherPro ? "Otra" : draft.pro}
+              onChange={(event) => {
+                const next = event.target.value
+                if (next === "Otra") {
+                  setOtherPro(true)
+                  patch({ pro: PROS.some((item) => item.name === draft.pro) ? "" : draft.pro })
+                  return
+                }
+                setOtherPro(false)
+                patch({ pro: next })
+              }}
+            >
+              <option value="">Sin sociedad</option>
+              {PROS.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+              <option value="Otra">Otra</option>
+            </select>
+          </Field>
+        </div>
+        {otherPro ? (
+          <Field label="Nombre de la PRO" htmlFor="pro-otra">
+            <Input id="pro-otra" className="h-11" value={draft.pro} onChange={(event) => patch({ pro: event.target.value.slice(0, 80) })} />
+          </Field>
+        ) : null}
         <Field label="Bio" htmlFor="bio">
           <Textarea id="bio" value={draft.bio} onChange={(event) => patch({ bio: event.target.value })} />
         </Field>

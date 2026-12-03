@@ -27,6 +27,8 @@ export type Profile = {
   photo: string | null
   photos: Attachment[]
   links: { instagram: string; soundcloud: string; web: string }
+  ipi: string
+  pro: string
   tracks: TrackLink[]
 }
 
@@ -172,6 +174,8 @@ export function emptyProfile(): Profile {
     photo: null,
     photos: [],
     links: { instagram: "", soundcloud: "", web: "" },
+    ipi: "",
+    pro: "",
     tracks: [],
   }
 }

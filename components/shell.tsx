@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSyncExternalStore, type ReactNode } from "react"
-import { CircleHelp, CreditCard, FileText, Flame, Home, LogOut, MessagesSquare, PanelLeft, UserRound, Users, Wallet } from "lucide-react"
+import { CircleHelp, CreditCard, FileText, Flame, Home, Link2, LogOut, MessagesSquare, PanelLeft, UserRound, Users, Wallet } from "lucide-react"
 import { LoginScreen } from "@/components/login-screen"
 import { Pending } from "@/components/panel"
 import { useSession } from "@/components/use-session"
@@ -37,6 +37,7 @@ const LINKS = [
   { href: "/pagos", label: "Pagos", icon: Wallet },
   { href: "/red", label: "Red", icon: Users },
   { href: "/comunidad", label: "Comunidad", icon: MessagesSquare },
+  { href: "/enlaces", label: "Enlaces", icon: Link2 },
   { href: "/perfil", label: "Perfil", icon: UserRound },
   { href: "/suscripcion", label: "Suscripción", icon: CreditCard },
   { href: "/ayuda", label: "Ayuda", icon: CircleHelp },

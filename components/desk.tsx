@@ -40,6 +40,12 @@ const DOORS = [
     text: "Presets, librerías y charla por género. Puedes dejar un enlace o un archivo.",
   },
   {
+    href: "/enlaces",
+    eyebrow: "Enlaces",
+    title: "Distribuidoras y sociedades",
+    text: "DistroKid, ONErpm, Vydia, los grandes y tu PRO.",
+  },
+  {
     href: "/perfil",
     eyebrow: "Perfil",
     title: "Tu cara, tu bio y tus temas",

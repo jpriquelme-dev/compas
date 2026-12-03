@@ -130,6 +130,8 @@ function normalizeProfile(profile: Profile): Profile {
     photo: isString(profile.photo) ? profile.photo : null,
     photos: filesOf(profile.photos),
     links: { ...base.links, ...profile.links },
+    ipi: isString(profile.ipi) ? profile.ipi.replace(/\D/g, "").slice(0, 11) : "",
+    pro: isString(profile.pro) ? profile.pro.trim().slice(0, 80) : "",
     tracks: cleanTracks(profile.tracks),
   }
 }
