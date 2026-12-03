@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,19 +9,30 @@ import { Field } from "@/components/field"
 import { useStore } from "@/components/use-store"
 import { PAY_METHODS, nextReceiptNumber, validateReceipt } from "@/lib/docs"
 import { CURRENCIES, parseAmount, todayYMD } from "@/lib/format"
+import { legalName } from "@/lib/identity"
 import { upsertDoc } from "@/lib/store"
 
 export function ReceiptForm() {
   const router = useRouter()
   const { snapshot } = useStore()
+  const [seeded, setSeeded] = useState(false)
   const [payer, setPayer] = useState("")
+  const [payerAlias, setPayerAlias] = useState("")
   const [receiver, setReceiver] = useState("")
+  const [receiverAlias, setReceiverAlias] = useState("")
   const [amount, setAmount] = useState("")
   const [concept, setConcept] = useState("")
   const [method, setMethod] = useState<string>(PAY_METHODS[0])
   const [currency, setCurrency] = useState<string>("CLP")
   const [date, setDate] = useState("")
   const [errors, setErrors] = useState<string[]>([])
+
+  useEffect(() => {
+    if (!snapshot.ready || seeded) return
+    setReceiver(legalName(snapshot.profile))
+    setReceiverAlias(snapshot.profile.alias)
+    setSeeded(true)
+  }, [seeded, snapshot.profile, snapshot.ready])
 
   if (!snapshot.ready) return <Pending label="Preparando el comprobante…" />
 
@@ -42,7 +53,9 @@ export function ReceiptForm() {
       createdAt: new Date().toISOString(),
       number,
       payer: payer.trim(),
+      payerAlias: payerAlias.trim(),
       receiver: receiver.trim(),
+      receiverAlias: receiverAlias.trim(),
       amount: input.amount,
       concept: concept.trim(),
       method,
@@ -69,11 +82,17 @@ export function ReceiptForm() {
         <p className="mt-3 text-muted-foreground">Quien recibe anota su nombre al final. Imprímelo o guárdalo como PDF.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Quien paga" htmlFor="payer">
+        <Field label="Quien paga, nombre real" htmlFor="payer">
           <Input id="payer" className="h-11" value={payer} onChange={(event) => setPayer(event.target.value)} />
         </Field>
-        <Field label="Quien recibe" htmlFor="receiver">
+        <Field label="Quien paga, nombre artístico" htmlFor="payer-alias">
+          <Input id="payer-alias" className="h-11" value={payerAlias} onChange={(event) => setPayerAlias(event.target.value)} />
+        </Field>
+        <Field label="Quien recibe, nombre real" htmlFor="receiver">
           <Input id="receiver" className="h-11" value={receiver} onChange={(event) => setReceiver(event.target.value)} />
+        </Field>
+        <Field label="Quien recibe, nombre artístico" htmlFor="receiver-alias">
+          <Input id="receiver-alias" className="h-11" value={receiverAlias} onChange={(event) => setReceiverAlias(event.target.value)} />
         </Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">

@@ -105,6 +105,12 @@ test("el splitsheet y el comprobante salen como formulario", () => {
   assert.match(sheet, /Splitsheet/)
   assert.match(sheet, / re S/)
   assert.match(sheet, /Marea/)
+  const named = {
+    ...split,
+    parties: [{ ...(split as Extract<Doc, { kind: "split" }>).parties[0], alias: "Isla" }],
+  } as Extract<Doc, { kind: "split" }>
+  const namedPdf = new TextDecoder().decode(buildDrawnPdf(splitSheetPages(named)))
+  assert.match(namedPdf, /Isla/)
   const receipt = {
     kind: "comprobante",
     number: "COMP-0001",

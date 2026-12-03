@@ -1,5 +1,7 @@
-import { formatDay, formatMoney } from "@/lib/format"
-import type { ReceiptDoc, SplitDoc } from "@/lib/types"
+import { formatDay, formatMoney, formatCLP } from "@/lib/format"
+import { modeLabel } from "@/lib/docs"
+import { withAlias } from "@/lib/identity"
+import type { AcuerdoDoc, ReceiptDoc, SplitDoc } from "@/lib/types"
 
 const EXTRA: Record<string, number> = {
   "¡": 0xa1,
@@ -160,6 +162,23 @@ function clip(text: string, max: number): string {
   return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean
 }
 
+function wrap(value: string, size = 78): string[] {
+  const words = value.replace(/\s+/g, " ").trim().split(" ").filter(Boolean)
+  const lines: string[] = []
+  let line = ""
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word
+    if (next.length > size && line) {
+      lines.push(line)
+      line = word
+    } else {
+      line = next
+    }
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
 function streamOf(draws: Draw[]): string {
   const commands: string[] = []
   for (const draw of draws) {
@@ -211,7 +230,7 @@ export function buildDrawnPdf(pages: Draw[][]): Uint8Array {
 }
 
 function text(x: number, y: number, size: number, value: string, bold = false, align: "left" | "center" = "left"): Draw {
-  return { op: "text", x, y, size, text: value, bold, align }
+  return { op: "text", x, y, size, text: value || "", bold, align }
 }
 
 export function splitSheetPages(doc: SplitDoc): Draw[][] {
@@ -227,10 +246,10 @@ export function splitSheetPages(doc: SplitDoc): Draw[][] {
   draws.push({ op: "line", x1: 88, y1: 650, x2: 560, y2: 650 })
   draws.push(text(94, 654, 11, doc.aka || ""))
 
-  const top = 618
+  const top = 600
   const cols = [48, 230, 340, 470, 564]
   const headerH = 34
-  const rowH = 34
+  const rowH = 46
   const rows = Math.max(doc.parties.length, 5)
   const tableBottom = top - headerH - rows * rowH
   draws.push({ op: "rect", x: 48, y: tableBottom, w: 516, h: top - tableBottom })
@@ -252,8 +271,9 @@ export function splitSheetPages(doc: SplitDoc): Draw[][] {
     const party = doc.parties[index]
     if (!party) continue
     draws.push(text(cols[0] + 6, y - 14, 9, party.name, true))
-    draws.push(text(cols[0] + 6, y - 26, 8, party.email))
-    draws.push(text(cols[1] + 6, y - 16, 8, party.affiliation || party.role))
+    draws.push(text(cols[0] + 6, y - 26, 8, party.alias || party.role || ""))
+    draws.push(text(cols[0] + 6, y - 38, 7, party.email || ""))
+    draws.push(text(cols[1] + 6, y - 18, 8, party.affiliation || party.role))
     draws.push(text(cols[2] + 6, y - 14, 8, party.publisher))
     draws.push(text(cols[3] + 16, y - 18, 12, String(party.percent), true))
   }
@@ -284,8 +304,8 @@ export function receiptPages(doc: ReceiptDoc): Draw[][] {
   draws.push(text(64, 604, 10, "Monto", true))
   draws.push(text(64, 578, 22, formatMoney(doc.amount, doc.currency), true))
   const rows: [string, string][] = [
-    ["Quien paga", doc.payer],
-    ["Quien recibe", doc.receiver],
+    ["Quien paga", withAlias(doc.payer, doc.payerAlias || "")],
+    ["Quien recibe", withAlias(doc.receiver, doc.receiverAlias || "")],
     ["Concepto", doc.concept],
     ["Medio", doc.method],
     ["Moneda", doc.currency || "CLP"],
@@ -300,6 +320,55 @@ export function receiptPages(doc: ReceiptDoc): Draw[][] {
   draws.push(text(48, 236, 8, "Firma de quien recibe"))
   if (doc.signedName) draws.push(text(48, 256, 14, doc.signedName))
   if (doc.signedAt) draws.push(text(48, 220, 9, formatDay(doc.signedAt.slice(0, 10))))
+  return [draws]
+}
+
+export function acuerdoPages(doc: AcuerdoDoc): Draw[][] {
+  const draws: Draw[] = []
+  draws.push(text(306, 748, 11, "Compás", false, "center"))
+  draws.push(text(306, 718, 20, "Acuerdo de trabajo", true, "center"))
+  draws.push({ op: "line", x1: 48, y1: 704, x2: 564, y2: 704 })
+  draws.push(text(48, 678, 14, doc.title, true))
+  draws.push(text(48, 650, 9, "Quien encarga", true))
+  draws.push(text(160, 650, 11, withAlias(doc.client, doc.clientAlias || "")))
+  draws.push(text(48, 628, 9, "Quien realiza", true))
+  draws.push(text(160, 628, 11, withAlias(doc.worker, doc.workerAlias || "")))
+  draws.push(text(48, 600, 9, "Modalidad", true))
+  draws.push(text(160, 600, 11, modeLabel(doc.mode)))
+  let y = 572
+  if (doc.mode !== "porcentaje") {
+    draws.push(text(48, y, 9, "Tarifa fija", true))
+    draws.push(text(160, y, 11, formatCLP(doc.fee)))
+    y -= 22
+  }
+  if (doc.mode !== "fee") {
+    draws.push(text(48, y, 9, "Porcentaje", true))
+    draws.push(text(160, y, 11, `${doc.percent}% de ${doc.percentOf}`))
+    y -= 22
+  }
+  y -= 8
+  draws.push(text(48, y, 11, "Alcance", true))
+  y -= 16
+  for (const line of wrap(doc.scope).slice(0, 8)) {
+    draws.push(text(48, y, 10, line))
+    y -= 14
+  }
+  y -= 8
+  draws.push(text(48, y, 11, "Entrega", true))
+  y -= 16
+  for (const line of wrap(doc.deliverables).slice(0, 6)) {
+    draws.push(text(48, y, 10, line))
+    y -= 14
+  }
+  y -= 8
+  draws.push(text(48, y, 10, `Fecha de entrega  ${formatDay(doc.due)}`))
+  const sign = Math.min(y - 48, 180)
+  draws.push({ op: "line", x1: 48, y1: sign, x2: 250, y2: sign })
+  draws.push({ op: "line", x1: 320, y1: sign, x2: 522, y2: sign })
+  draws.push(text(48, sign - 14, 8, "Firma de quien encarga"))
+  draws.push(text(320, sign - 14, 8, "Firma de quien realiza"))
+  if (doc.clientSignedName) draws.push(text(48, sign + 6, 12, doc.clientSignedName))
+  if (doc.workerSignedName) draws.push(text(320, sign + 6, 12, doc.workerSignedName))
   return [draws]
 }
 

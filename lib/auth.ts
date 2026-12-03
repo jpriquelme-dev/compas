@@ -1,3 +1,5 @@
+import { clearDemoFiles } from "@/lib/demos"
+import { splitPersonName } from "@/lib/identity"
 import { passwordIssues } from "@/lib/password"
 import { bindAccount, getSnapshot, saveProfile } from "@/lib/store"
 
@@ -11,6 +13,7 @@ export type Account = {
   passwordHash: string
   googleSub?: string
   spotifyId?: string
+  needsProfile?: boolean
 }
 
 export type AuthSnapshot = {
@@ -61,7 +64,28 @@ function publish(account: Account | null) {
   emit({ ready: true, account })
 }
 
+function ssoAccount(account: Account): boolean {
+  return account.passwordHash.startsWith("google:") || account.passwordHash.startsWith("spotify:")
+}
+
+function dropLinkedSsoAccounts() {
+  if (localStorage.getItem("compas.sso-reset.v1")) return
+  const accounts = readAccounts()
+  const drop = accounts.filter(ssoAccount)
+  if (drop.length > 0) {
+    writeAccounts(accounts.filter((account) => !drop.some((item) => item.id === account.id)))
+    const sessionId = localStorage.getItem(SESSION_KEY)
+    for (const account of drop) {
+      localStorage.removeItem(`compas.workspace.${account.id}`)
+      if (sessionId === account.id) localStorage.removeItem(SESSION_KEY)
+      void clearDemoFiles(account.id)
+    }
+  }
+  localStorage.setItem("compas.sso-reset.v1", "1")
+}
+
 if (typeof window !== "undefined") {
+  dropLinkedSsoAccounts()
   const accounts = readAccounts()
   const sessionId = localStorage.getItem(SESSION_KEY)
   const account = accounts.find((item) => item.id === sessionId) ?? null
@@ -156,6 +180,7 @@ export async function loginWithGoogle(profile: { sub: string; email: string; nam
       email,
       passwordHash: `google:${profile.sub}`,
       googleSub: profile.sub,
+      needsProfile: true,
     }
     const legacy = localStorage.getItem("compas.v1")
     const workspaceKey = `compas.workspace.${account.id}`
@@ -166,9 +191,21 @@ export async function loginWithGoogle(profile: { sub: string; email: string; nam
     writeAccounts(accounts)
   }
   publish(account)
-  const current = getSnapshot().profile
-  if (!current.name) saveProfile({ ...current, name: account.name })
+  if (account.needsProfile) seedExternalName(profile.name)
   return null
+}
+
+function seedExternalName(value: string) {
+  const current = getSnapshot().profile
+  if (current.onboarded || current.firstName) return
+  const parts = splitPersonName(value)
+  saveProfile({
+    ...current,
+    firstName: parts.firstName,
+    lastName: parts.lastName,
+    name: value.trim(),
+    onboarded: false,
+  })
 }
 
 export async function loginWithSpotify(profile: { id: string; email: string; name: string }): Promise<string | null> {
@@ -183,6 +220,7 @@ export async function loginWithSpotify(profile: { id: string; email: string; nam
       email,
       passwordHash: `spotify:${profile.id}`,
       spotifyId: profile.id,
+      needsProfile: true,
     }
     const legacy = localStorage.getItem("compas.v1")
     const workspaceKey = `compas.workspace.${account.id}`
@@ -193,9 +231,29 @@ export async function loginWithSpotify(profile: { id: string; email: string; nam
     writeAccounts(accounts)
   }
   publish(account)
-  const current = getSnapshot().profile
-  if (!current.name) saveProfile({ ...current, name: account.name })
+  if (account.needsProfile) seedExternalName(profile.name)
   return null
+}
+
+export function finishExternalSignup(name: string) {
+  const current = authSnapshot.account
+  if (!current) return
+  const accounts = readAccounts()
+  const account = accounts.find((item) => item.id === current.id)
+  if (!account) return
+  account.needsProfile = false
+  account.name = name.trim() || account.name
+  writeAccounts(accounts)
+  publish(account)
+}
+
+export function deleteCurrentAccount() {
+  const current = authSnapshot.account
+  if (!current) return
+  writeAccounts(readAccounts().filter((account) => account.id !== current.id))
+  localStorage.removeItem(`compas.workspace.${current.id}`)
+  void clearDemoFiles(current.id)
+  publish(null)
 }
 
 export function logoutAccount() {

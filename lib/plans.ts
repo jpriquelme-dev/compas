@@ -10,6 +10,20 @@ export const ACCENTS = ["#5cb89c", "#4abed1", "#e0b15a", "#e07a9a", "#c9d2d9"] a
 
 const DOC_LIMIT: Record<PlanId, number> = { free: 2, studio: Number.POSITIVE_INFINITY, vip: Number.POSITIVE_INFINITY }
 const LIKE_LIMIT: Record<PlanId, number> = { free: 8, studio: Number.POSITIVE_INFINITY, vip: Number.POSITIVE_INFINITY }
+const DEMO_LIMIT: Record<PlanId, number> = { free: 1, studio: 5, vip: Number.POSITIVE_INFINITY }
+
+export const DEMO_BYTES = 5 * 1024 * 1024
+
+export function demoSlotLimit(plan: PlanId): number {
+  return DEMO_LIMIT[plan]
+}
+
+export function demoLimitMessage(plan: PlanId, count: number): string | null {
+  if (count < DEMO_LIMIT[plan]) return null
+  if (plan === "studio") return "Studio permite 5 demos de hasta 5 MB cada uno."
+  if (plan === "vip") return null
+  return "Free permite 1 demo de hasta 5 MB."
+}
 
 export function planAllows(plan: PlanId, feature: "likes" | "reports" | "chat" | "custom"): boolean {
   if (plan === "vip") return true

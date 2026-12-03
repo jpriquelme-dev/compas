@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { useSyncExternalStore, type ReactNode } from "react"
 import { CircleHelp, CreditCard, FileText, Flame, Home, Link2, LogOut, MessagesSquare, PanelLeft, UserRound, Users, Wallet } from "lucide-react"
 import { LoginScreen } from "@/components/login-screen"
+import { ProfileSetup } from "@/components/profile-setup"
 import { Pending } from "@/components/panel"
 import { useSession } from "@/components/use-session"
 import { useStore } from "@/components/use-store"
@@ -55,6 +56,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   if (!session.ready) return <Pending label="Abriendo Compás…" />
   if (!session.account) return <LoginScreen />
+  if (session.account.needsProfile) return <ProfileSetup />
 
   const accent = snapshot.ready && snapshot.plan === "vip" ? snapshot.accent : ""
   const deck = pathname === "/descubre" || pathname.startsWith("/descubre/")

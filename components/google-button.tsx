@@ -58,18 +58,26 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
       window.google.accounts.id.initialize({
         client_id: config.clientId,
         callback: async (response) => {
-          const check = await fetch("/api/auth/google", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ credential: response.credential }),
-          })
-          const body = (await check.json()) as { sub?: string; email?: string; name?: string; error?: string }
-          if (!check.ok || !body.sub || !body.email) {
-            onError(body.error || "Google no pudo entrar.")
-            return
+          try {
+            if (!response.credential) {
+              onError("Google cerró sin devolver la cuenta. Revisa que el origen de esta página esté autorizado.")
+              return
+            }
+            const check = await fetch("/api/auth/google", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ credential: response.credential }),
+            })
+            const body = (await check.json()) as { sub?: string; email?: string; name?: string; error?: string }
+            if (!check.ok || !body.sub || !body.email) {
+              onError(body.error || "Google no pudo entrar.")
+              return
+            }
+            const message = await loginWithGoogle({ sub: body.sub, email: body.email, name: body.name || body.email })
+            if (message) onError(message)
+          } catch {
+            onError("No pude cerrar el ingreso con Google.")
           }
-          const message = await loginWithGoogle({ sub: body.sub, email: body.email, name: body.name || body.email })
-          if (message) onError(message)
         },
       })
       host.current.innerHTML = ""

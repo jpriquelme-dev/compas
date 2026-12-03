@@ -1,22 +1,28 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Eyebrow } from "@/components/panel"
 import { Field } from "@/components/field"
+import { useSession } from "@/components/use-session"
+import { useStore } from "@/components/use-store"
 import { PARTY_ROLES, equalSplit, sumPercent, validateSplit } from "@/lib/docs"
 import { parsePercent } from "@/lib/format"
+import { legalName } from "@/lib/identity"
 import { upsertDoc } from "@/lib/store"
 import type { SplitParty } from "@/lib/types"
 
 function blankParty(id: string, role: string, percent: number): SplitParty {
-  return { id, name: "", role, email: "", affiliation: "", publisher: "", percent, signedName: null, signedAt: null }
+  return { id, name: "", alias: "", role, email: "", affiliation: "", publisher: "", percent, signedName: null, signedAt: null }
 }
 
 export function SplitForm() {
   const router = useRouter()
+  const { snapshot } = useStore()
+  const session = useSession()
+  const [seeded, setSeeded] = useState(false)
   const [song, setSong] = useState("")
   const [aka, setAka] = useState("")
   const [sheetDate, setSheetDate] = useState("")
@@ -26,6 +32,25 @@ export function SplitForm() {
   ])
   const [errors, setErrors] = useState<string[]>([])
   const total = sumPercent(parties.map((party) => party.percent))
+
+  useEffect(() => {
+    if (!snapshot.ready || seeded) return
+    const legal = legalName(snapshot.profile)
+    setParties((current) =>
+      current.map((party, index) =>
+        index === 0
+          ? {
+              ...party,
+              name: legal,
+              alias: snapshot.profile.alias,
+              email: session.account?.email || "",
+              affiliation: snapshot.profile.pro,
+            }
+          : party,
+      ),
+    )
+    setSeeded(true)
+  }, [seeded, session.account?.email, snapshot.profile, snapshot.ready])
 
   function update(id: string, patch: Partial<SplitParty>) {
     setParties((current) => current.map((party) => (party.id === id ? { ...party, ...patch } : party)))
@@ -53,6 +78,7 @@ export function SplitForm() {
       parties: parties.map((party) => ({
         ...party,
         name: party.name.trim(),
+        alias: party.alias.trim(),
         email: party.email.trim(),
         affiliation: party.affiliation.trim(),
         publisher: party.publisher.trim(),
@@ -75,7 +101,7 @@ export function SplitForm() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Obra" htmlFor="song">
-          <Input id="song" className="h-11" value={song} onChange={(event) => setSong(event.target.value)} placeholder="Marea" />
+          <Input id="song" className="h-11" value={song} onChange={(event) => setSong(event.target.value)} placeholder="Título de la obra" />
         </Field>
         <Field label="Fecha" htmlFor="sheet-date">
           <Input id="sheet-date" className="h-11" type="date" value={sheetDate} onChange={(event) => setSheetDate(event.target.value)} />
@@ -89,12 +115,20 @@ export function SplitForm() {
           <fieldset key={party.id} className="grid gap-3 rounded-xl border border-border p-4">
             <legend className="px-1 text-sm text-muted-foreground">Parte {index + 1}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Nombre" htmlFor={`${party.id}-name`}>
+              <Field label="Nombre real" htmlFor={`${party.id}-name`}>
                 <Input
                   id={`${party.id}-name`}
                   className="h-11"
                   value={party.name}
                   onChange={(event) => update(party.id, { name: event.target.value })}
+                />
+              </Field>
+              <Field label="Nombre artístico" htmlFor={`${party.id}-alias`}>
+                <Input
+                  id={`${party.id}-alias`}
+                  className="h-11"
+                  value={party.alias}
+                  onChange={(event) => update(party.id, { alias: event.target.value })}
                 />
               </Field>
               <Field label="Rol" htmlFor={`${party.id}-role`}>

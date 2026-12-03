@@ -1,5 +1,40 @@
 export type Role = "productor" | "artista" | "ambos"
 
+export const CRAFTS = [
+  "Productor",
+  "Artista",
+  "Beatmaker",
+  "Ingeniero de Grabación",
+  "Ingeniero de Mezcla",
+  "Ingeniero de Master",
+  "Compositor",
+  "Arreglista",
+  "Instrumentista",
+] as const
+
+export type Craft = (typeof CRAFTS)[number]
+
+export type PublicProfile = {
+  legal: boolean
+  alias: boolean
+  photo: boolean
+  city: boolean
+  bio: boolean
+  roles: boolean
+  links: boolean
+  ipi: boolean
+  pro: boolean
+  tracks: boolean
+  demos: boolean
+}
+
+export type DemoClip = {
+  id: string
+  name: string
+  mime: string
+  bytes: number
+}
+
 export type SpotifyKind = "track" | "album" | "artist" | "playlist"
 
 export type TrackLink = {
@@ -21,7 +56,11 @@ export type Attachment = {
 
 export type Profile = {
   name: string
+  firstName: string
+  lastName: string
+  alias: string
   role: Role
+  roles: Craft[]
   city: string
   bio: string
   photo: string | null
@@ -30,11 +69,15 @@ export type Profile = {
   ipi: string
   pro: string
   tracks: TrackLink[]
+  demos: DemoClip[]
+  publicProfile: PublicProfile
+  onboarded: boolean
 }
 
 export type SplitParty = {
   id: string
   name: string
+  alias: string
   role: string
   email: string
   affiliation: string
@@ -65,7 +108,9 @@ export type AcuerdoDoc = {
   createdAt: string
   title: string
   client: string
+  clientAlias: string
   worker: string
+  workerAlias: string
   mode: PayMode
   fee: number
   percent: number
@@ -87,7 +132,9 @@ export type ReceiptDoc = {
   createdAt: string
   number: string
   payer: string
+  payerAlias: string
   receiver: string
+  receiverAlias: string
   amount: number
   concept: string
   method: string
@@ -165,10 +212,30 @@ export type Producer = {
   tracks?: TrackLink[]
 }
 
+export function emptyPublicProfile(): PublicProfile {
+  return {
+    legal: false,
+    alias: true,
+    photo: true,
+    city: true,
+    bio: true,
+    roles: true,
+    links: true,
+    ipi: false,
+    pro: true,
+    tracks: true,
+    demos: true,
+  }
+}
+
 export function emptyProfile(): Profile {
   return {
     name: "",
+    firstName: "",
+    lastName: "",
+    alias: "",
     role: "productor",
+    roles: [],
     city: "",
     bio: "",
     photo: null,
@@ -177,5 +244,8 @@ export function emptyProfile(): Profile {
     ipi: "",
     pro: "",
     tracks: [],
+    demos: [],
+    publicProfile: emptyPublicProfile(),
+    onboarded: false,
   }
 }

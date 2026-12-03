@@ -12,14 +12,12 @@ import { SpotifyTrack } from "@/components/spotify-track"
 import { parseSpotify } from "@/lib/spotify"
 import { PROS } from "@/lib/useful-links"
 import { compressImage } from "@/lib/images"
+import { DemoShelf } from "@/components/demo-shelf"
+import { CraftPicker, PublicPreview, PublicSwitches } from "@/components/profile-public"
+import { deleteCurrentAccount } from "@/lib/auth"
+import { displayName, legacyRole } from "@/lib/identity"
 import { addProfilePhoto, addTrack, removeProfilePhoto, removeTrack, saveProfile, setProfilePhoto } from "@/lib/store"
-import type { Profile, Role, TrackLink } from "@/lib/types"
-
-const ROLES: { id: Role; label: string }[] = [
-  { id: "productor", label: "Productor" },
-  { id: "artista", label: "Artista" },
-  { id: "ambos", label: "Los dos" },
-]
+import type { Profile, TrackLink } from "@/lib/types"
 
 type FoundTrack = { id: string; name: string; artists: string; image?: string; preview?: string }
 
@@ -39,6 +37,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
   const [searching, setSearching] = useState(false)
   const [searchNote, setSearchNote] = useState("")
   const [found, setFound] = useState<FoundTrack[]>([])
+  const [wipe, setWipe] = useState(false)
   const [otherPro, setOtherPro] = useState(() => Boolean(initial.pro) && !PROS.some((item) => item.name === initial.pro))
 
   function patch(partial: Partial<Profile>) {
@@ -48,11 +47,17 @@ function ProfileForm({ initial }: { initial: Profile }) {
 
   function save(event: React.FormEvent) {
     event.preventDefault()
-    saveProfile({
+    const next: Profile = {
       ...draft,
-      name: draft.name.trim(),
+      firstName: draft.firstName.trim(),
+      lastName: draft.lastName.trim(),
+      alias: draft.alias.trim(),
       city: draft.city.trim(),
       bio: draft.bio.trim(),
+      roles: draft.roles,
+      role: legacyRole(draft.roles),
+      onboarded: true,
+      name: "",
       links: {
         instagram: draft.links.instagram.trim(),
         soundcloud: draft.links.soundcloud.trim(),
@@ -60,7 +65,10 @@ function ProfileForm({ initial }: { initial: Profile }) {
       },
       ipi: draft.ipi.replace(/\D/g, "").slice(0, 11),
       pro: draft.pro.trim(),
-    })
+    }
+    next.name = displayName(next)
+    saveProfile(next)
+    setDraft(next)
     setSaved(true)
   }
 
@@ -181,26 +189,31 @@ function ProfileForm({ initial }: { initial: Profile }) {
       />
       <form onSubmit={save} className="grid max-w-3xl gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Nombre" htmlFor="name">
-            <Input id="name" className="h-11" value={draft.name} onChange={(event) => patch({ name: event.target.value })} />
+          <Field label="Nombre" htmlFor="first-name">
+            <Input id="first-name" className="h-11" value={draft.firstName} onChange={(event) => patch({ firstName: event.target.value })} />
+          </Field>
+          <Field label="Apellido" htmlFor="last-name">
+            <Input id="last-name" className="h-11" value={draft.lastName} onChange={(event) => patch({ lastName: event.target.value })} />
+          </Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Alias / nombre artístico" htmlFor="alias">
+            <Input id="alias" className="h-11" value={draft.alias} onChange={(event) => patch({ alias: event.target.value })} />
           </Field>
           <Field label="Ciudad" htmlFor="city">
             <Input id="city" className="h-11" value={draft.city} onChange={(event) => patch({ city: event.target.value })} />
           </Field>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {ROLES.map((role) => (
-            <Button
-              key={role.id}
-              type="button"
-              variant={draft.role === role.id ? "default" : "outline"}
-              className="h-11"
-              aria-pressed={draft.role === role.id}
-              onClick={() => patch({ role: role.id })}
-            >
-              {role.label}
-            </Button>
-          ))}
+        <div className="grid gap-2">
+          <p className="text-sm font-medium">Categoría</p>
+          <CraftPicker roles={draft.roles} onChange={(roles) => patch({ roles })} />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[1fr_18rem] lg:items-start">
+          <div className="grid gap-2">
+            <p className="text-sm font-medium">Qué se ve en tu perfil público</p>
+            <PublicSwitches value={draft.publicProfile} onChange={(publicProfile) => patch({ publicProfile })} />
+          </div>
+          <PublicPreview profile={{ ...draft, name: displayName({ ...draft, name: "" }), role: legacyRole(draft.roles) }} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="IPI" htmlFor="ipi" hint="El número de autor o editor. De 9 a 11 dígitos.">
@@ -373,6 +386,16 @@ function ProfileForm({ initial }: { initial: Profile }) {
           </ul>
         )}
       </Panel>
+      <DemoShelf />
+      {wipe ? (
+        <button type="button" className="w-fit text-sm text-destructive underline-offset-4 hover:underline" onClick={() => deleteCurrentAccount()}>
+          Sí, borrar la cuenta, los documentos y los demos de este navegador
+        </button>
+      ) : (
+        <button type="button" className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline" onClick={() => setWipe(true)}>
+          Borrar esta cuenta de este navegador
+        </button>
+      )}
     </div>
   )
 }

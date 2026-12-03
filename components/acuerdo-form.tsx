@@ -1,14 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Eyebrow } from "@/components/panel"
 import { Field } from "@/components/field"
+import { useStore } from "@/components/use-store"
 import { modeLabel, validateAcuerdo } from "@/lib/docs"
 import { parseAmount, parsePercent } from "@/lib/format"
+import { legalName } from "@/lib/identity"
 import { upsertDoc } from "@/lib/store"
 import type { PayMode } from "@/lib/types"
 
@@ -16,9 +18,13 @@ const MODES: PayMode[] = ["fee", "porcentaje", "ambos"]
 
 export function AcuerdoForm() {
   const router = useRouter()
+  const { snapshot } = useStore()
+  const [seeded, setSeeded] = useState(false)
   const [title, setTitle] = useState("")
   const [client, setClient] = useState("")
+  const [clientAlias, setClientAlias] = useState("")
   const [worker, setWorker] = useState("")
+  const [workerAlias, setWorkerAlias] = useState("")
   const [mode, setMode] = useState<PayMode>("ambos")
   const [fee, setFee] = useState("")
   const [percent, setPercent] = useState("")
@@ -27,6 +33,13 @@ export function AcuerdoForm() {
   const [deliverables, setDeliverables] = useState("")
   const [due, setDue] = useState("")
   const [errors, setErrors] = useState<string[]>([])
+  useEffect(() => {
+    if (!snapshot.ready || seeded) return
+    setWorker(legalName(snapshot.profile))
+    setWorkerAlias(snapshot.profile.alias)
+    setSeeded(true)
+  }, [seeded, snapshot.profile, snapshot.ready])
+
   const showFee = mode === "fee" || mode === "ambos"
   const showPercent = mode === "porcentaje" || mode === "ambos"
 
@@ -55,7 +68,9 @@ export function AcuerdoForm() {
       createdAt: new Date().toISOString(),
       title: title.trim(),
       client: client.trim(),
+      clientAlias: clientAlias.trim(),
       worker: worker.trim(),
+      workerAlias: workerAlias.trim(),
       mode,
       fee: input.fee,
       percent: input.percent,
@@ -86,14 +101,20 @@ export function AcuerdoForm() {
         </p>
       </div>
       <Field label="Encargo" htmlFor="title">
-        <Input id="title" className="h-11" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Producción de Marea" />
+        <Input id="title" className="h-11" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Producción del tema" />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Quien encarga" htmlFor="client">
+        <Field label="Quien encarga, nombre real" htmlFor="client">
           <Input id="client" className="h-11" value={client} onChange={(event) => setClient(event.target.value)} />
         </Field>
-        <Field label="Quien hace el trabajo" htmlFor="worker">
+        <Field label="Quien encarga, nombre artístico" htmlFor="client-alias">
+          <Input id="client-alias" className="h-11" value={clientAlias} onChange={(event) => setClientAlias(event.target.value)} />
+        </Field>
+        <Field label="Quien hace el trabajo, nombre real" htmlFor="worker">
           <Input id="worker" className="h-11" value={worker} onChange={(event) => setWorker(event.target.value)} />
+        </Field>
+        <Field label="Quien hace el trabajo, nombre artístico" htmlFor="worker-alias">
+          <Input id="worker-alias" className="h-11" value={workerAlias} onChange={(event) => setWorkerAlias(event.target.value)} />
         </Field>
       </div>
       <div className="flex flex-wrap gap-2">

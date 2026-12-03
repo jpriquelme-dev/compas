@@ -1,7 +1,8 @@
 import { PRODUCERS, SEED_COMMENTS, SEED_POSTS } from "@/lib/catalog"
+import { craftsFromRole, displayName, isCraft, legacyRole, publicFlags, splitPersonName } from "@/lib/identity"
 import { isSpotifyId, safeCover, safePreview } from "@/lib/spotify"
-import { ACCENTS, documentLimitMessage, likeLimitMessage, planAllows } from "@/lib/plans"
-import type { AcuerdoDoc, Attachment, ChatThread, Doc, PlanId, Post, PostComment, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
+import { ACCENTS, DEMO_BYTES, demoLimitMessage, documentLimitMessage, likeLimitMessage, planAllows } from "@/lib/plans"
+import type { AcuerdoDoc, Attachment, ChatThread, DemoClip, Doc, PlanId, Post, PostComment, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
 import { emptyProfile } from "@/lib/types"
 
 const LEGACY_KEY = "compas.v1"
@@ -120,18 +121,48 @@ function filesOf(value: unknown): Attachment[] {
   return Array.isArray(value) ? value.filter(isAttachment).slice(0, MAX_FILES) : []
 }
 
+function cleanDemos(value: unknown): DemoClip[] {
+  if (!Array.isArray(value)) return []
+  const demos: DemoClip[] = []
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue
+    const demo = item as DemoClip
+    if (!isString(demo.id) || !isString(demo.name) || !isString(demo.mime)) continue
+    if (!demo.mime.startsWith("audio/") || typeof demo.bytes !== "number" || demo.bytes <= 0 || demo.bytes > DEMO_BYTES) continue
+    demos.push({ id: demo.id, name: demo.name.slice(0, 120), mime: demo.mime.slice(0, 80), bytes: Math.round(demo.bytes) })
+    if (demos.length === 80) break
+  }
+  return demos
+}
+
 function normalizeProfile(profile: Profile): Profile {
   const base = emptyProfile()
-  return {
+  const storedFirst = isString(profile.firstName) ? profile.firstName.trim().slice(0, 60) : ""
+  const storedLast = isString(profile.lastName) ? profile.lastName.trim().slice(0, 60) : ""
+  const legacy = !storedFirst && !storedLast ? splitPersonName(isString(profile.name) ? profile.name : "") : { firstName: storedFirst, lastName: storedLast }
+  const picked = Array.isArray(profile.roles) ? profile.roles.filter(isCraft) : []
+  const roles = (picked.length > 0 ? picked : craftsFromRole(profile.role)).slice(0, 9)
+  const alias = isString(profile.alias) ? profile.alias.trim().slice(0, 80) : ""
+  const next: Profile = {
     ...base,
     ...profile,
+    firstName: legacy.firstName,
+    lastName: legacy.lastName,
+    alias,
+    roles,
+    role: legacyRole(roles),
     photo: isString(profile.photo) ? profile.photo : null,
     photos: filesOf(profile.photos),
     links: { ...base.links, ...profile.links },
     ipi: isString(profile.ipi) ? profile.ipi.replace(/\D/g, "").slice(0, 11) : "",
     pro: isString(profile.pro) ? profile.pro.trim().slice(0, 80) : "",
     tracks: cleanTracks(profile.tracks),
+    demos: cleanDemos(profile.demos),
+    publicProfile: publicFlags(profile.publicProfile, base.publicProfile),
+    onboarded: profile.onboarded === true,
   }
+  next.name = displayName(next).slice(0, 120)
+  return next
 }
 
 function normalizeDoc(doc: Doc): Doc {
@@ -143,6 +174,8 @@ function normalizeDoc(doc: Doc): Doc {
       currency: isString(doc.currency) && doc.currency.length === 3 ? doc.currency : "CLP",
       status: doc.status === "conciliado" ? "conciliado" : "pendiente",
       acuerdoId: isString(doc.acuerdoId) ? doc.acuerdoId : null,
+      payerAlias: isString(doc.payerAlias) ? doc.payerAlias.trim().slice(0, 80) : "",
+      receiverAlias: isString(doc.receiverAlias) ? doc.receiverAlias.trim().slice(0, 80) : "",
     }
   }
   if (doc.kind === "split") {
@@ -153,12 +186,42 @@ function normalizeDoc(doc: Doc): Doc {
       sheetDate: isString(doc.sheetDate) ? doc.sheetDate : doc.createdAt.slice(0, 10),
       parties: doc.parties.map((party) => ({
         ...party,
+        alias: isString(party.alias) ? party.alias.trim().slice(0, 80) : "",
         affiliation: isString(party.affiliation) ? party.affiliation : "",
         publisher: isString(party.publisher) ? party.publisher : "",
       })),
     }
   }
-  return { ...doc, attachments }
+  return {
+    ...doc,
+    attachments,
+    clientAlias: isString(doc.clientAlias) ? doc.clientAlias.trim().slice(0, 80) : "",
+    workerAlias: isString(doc.workerAlias) ? doc.workerAlias.trim().slice(0, 80) : "",
+  }
+}
+
+export function addDemo(demo: DemoClip): string | null {
+  const next = current()
+  if (next.profile.demos.some((item) => item.id === demo.id)) return "Ese demo ya está."
+  const blocked = demoLimitMessage(next.plan, next.profile.demos.length)
+  if (blocked) return blocked
+  if (next.profile.demos.length >= 80) return "Este navegador guarda hasta 80 demos."
+  if (!demo.mime.startsWith("audio/") || demo.bytes <= 0 || demo.bytes > DEMO_BYTES) return "Cada demo puede pesar hasta 5 MB."
+  persist({
+    ...next,
+    loadError: null,
+    profile: { ...next.profile, demos: [demo, ...next.profile.demos].slice(0, 80) },
+  })
+  return null
+}
+
+export function removeDemo(id: string) {
+  const next = current()
+  persist({
+    ...next,
+    loadError: null,
+    profile: { ...next.profile, demos: next.profile.demos.filter((demo) => demo.id !== id) },
+  })
 }
 
 function isPost(value: unknown): value is Post {

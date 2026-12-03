@@ -139,6 +139,7 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
                   <tr key={party.id} className="border-b border-[#241c14]/10 align-top">
                     <td className="py-2">
                       {party.name}
+                      {party.alias ? <span className="block text-xs">Nombre artístico: {party.alias}</span> : null}
                       <span className="block text-xs">{party.role}{party.email ? ` · ${party.email}` : ""}</span>
                     </td>
                     <td className="py-2">{party.affiliation || "—"}</td>
@@ -169,7 +170,9 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
           <h1 className="mt-4 font-serif text-4xl">Acuerdo de trabajo</h1>
           <p className="mt-6 text-lg">{doc.title}</p>
           <p className="mt-4 text-sm">
-            {doc.client} encarga el trabajo. {doc.worker} lo realiza.
+            {doc.client}
+            {doc.clientAlias ? ` · ${doc.clientAlias}` : ""} encarga el trabajo. {doc.worker}
+            {doc.workerAlias ? ` · ${doc.workerAlias}` : ""} lo realiza.
           </p>
           <p className="mt-4 text-sm">Modalidad: {modeLabel(doc.mode)}.</p>
           {doc.mode !== "porcentaje" ? <p className="text-sm">Tarifa fija: {formatCLP(doc.fee)}.</p> : null}
@@ -211,11 +214,17 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
           <dl className="mt-6 grid gap-3 text-sm">
             <div>
               <dt className="text-xs tracking-wide uppercase">Quien paga</dt>
-              <dd>{doc.payer}</dd>
+              <dd>
+                {doc.payer}
+                {doc.payerAlias ? <span className="block text-xs">Nombre artístico: {doc.payerAlias}</span> : null}
+              </dd>
             </div>
             <div>
               <dt className="text-xs tracking-wide uppercase">Quien recibe</dt>
-              <dd>{doc.receiver}</dd>
+              <dd>
+                {doc.receiver}
+                {doc.receiverAlias ? <span className="block text-xs">Nombre artístico: {doc.receiverAlias}</span> : null}
+              </dd>
             </div>
             <div>
               <dt className="text-xs tracking-wide uppercase">Monto</dt>

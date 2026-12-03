@@ -6,13 +6,13 @@ App para productores y artistas. Deja por escrito el reparto de una obra, el acu
 
 - **Cuenta.** Entras con correo y contraseña, o con Google si el despliegue tiene `GOOGLE_CLIENT_ID`. Al crear la cuenta repites el correo y la contraseña, que pide mayúscula, número y signo. Si olvidaste la contraseña, la eliges de nuevo en este navegador. El estudio de cada cuenta queda ahí.
 - **Descubre.** Un mazo con like y paso. Studio y VIP ven quién te dio like y abren el chat cuando el like es mutuo. Hoy no hay perfiles cargados.
-- **Planes.** Free es $0, con 2 documentos y 8 likes por día. Studio cuesta $4.990 al mes. VIP cuesta $9.990 e incluye el color de acento. Webpay y PayPal cobran cuando el comercio está conectado. Probar un plan en este navegador no hace un cargo.
+- **Planes.** Free es $0, con 2 documentos y 8 likes por día, y 1 demo de hasta 5 MB. Studio cuesta $4.990 al mes y permite 5 demos de 5 MB. VIP cuesta $9.990, incluye el color de acento y no tiene tope de demos. Webpay y PayPal cobran cuando el comercio está conectado. Probar un plan en este navegador no hace un cargo.
 - **Ayuda.** Preguntas frecuentes y un chat que responde con esas mismas respuestas.
 - **Documentos.** Un splitsheet pide que los porcentajes sumen 100 y baja como formulario, con afiliación, editorial y líneas de firma. Un acuerdo puede ser tarifa fija, porcentaje, o las dos. El comprobante elige moneda (CLP, USD, EUR y otras) y su PDF no lleva el estado de conciliación. Se comparte por WhatsApp, email o mensaje. Se pueden adjuntar fotos.
 - **Pagos.** El tablero suma lo recibido, lo conciliado y lo que todavía falta por cuadrar contra las tarifas de los acuerdos. La conciliación se marca en el tablero.
 - **Red.** Directorio con perfil, boceto, conexión y Liked. Hoy está vacío. Al dar play se pausa el boceto que estaba sonando.
 - **Comunidad.** Foros por género. Un mensaje puede llevar un enlace o un archivo.
-- **Perfil.** Foto, galería, bio y un enlace de Spotify que suena en la misma página. Si la app tiene `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, también puedes buscar en el catálogo.
+- **Perfil.** Nombre, apellido, alias, categorías, foto, galería, bio, IPI, PRO y temas de Spotify. Eliges qué se ve en el perfil público y ves una vista previa. Google y Spotify llevan a completar ese perfil la primera vez. Si la app tiene `SPOTIFY_CLIENT_ID` y `SPOTIFY_CLIENT_SECRET`, también puedes buscar en el catálogo.
 
 Lo que escribes queda en este navegador. La firma es el nombre anotado en el papel: no es una firma electrónica certificada.
 

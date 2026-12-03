@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/ui/button"
 import { docKindLabel, docTitle } from "@/lib/docs"
-import { downloadDrawnPdf, downloadPdf, receiptPages, splitSheetPages } from "@/lib/pdf"
-import { documentLines, documentText, fileSlug, mailHref, smsHref, whatsappHref } from "@/lib/share"
+import { acuerdoPages, downloadDrawnPdf, receiptPages, splitSheetPages } from "@/lib/pdf"
+import { documentText, fileSlug, mailHref, smsHref, whatsappHref } from "@/lib/share"
 import type { Doc } from "@/lib/types"
 
 export function ShareBar({ doc }: { doc: Doc }) {
@@ -18,8 +18,8 @@ export function ShareBar({ doc }: { doc: Doc }) {
         onClick={() => {
           const name = `${fileSlug(docTitle(doc))}.pdf`
           if (doc.kind === "split") downloadDrawnPdf(name, splitSheetPages(doc))
-          else if (doc.kind === "comprobante") downloadDrawnPdf(name, receiptPages(doc))
-          else downloadPdf(name, documentLines(doc))
+          else if (doc.kind === "acuerdo") downloadDrawnPdf(name, acuerdoPages(doc))
+          else downloadDrawnPdf(name, receiptPages(doc))
         }}
       >
         Descargar PDF
