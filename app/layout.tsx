@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { Caveat, Fraunces, Outfit } from "next/font/google";
+import { Caveat, Source_Sans_3, Yellowtail } from "next/font/google";
 import { Suspense } from "react";
 import { Shell } from "@/components/shell";
 import "./globals.css";
 
-const outfit = Outfit({
+const source = Source_Sans_3({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-source",
   display: "swap",
 });
 
-const fraunces = Fraunces({
+const yellowtail = Yellowtail({
+  weight: "400",
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-yellowtail",
   display: "swap",
 });
 
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${outfit.variable} ${fraunces.variable} ${caveat.variable} h-full antialiased`}>
+    <html lang="es" className={`${source.variable} ${yellowtail.variable} ${caveat.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Suspense fallback={<div className="min-h-full" />}>
           <Shell>{children}</Shell>

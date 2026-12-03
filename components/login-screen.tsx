@@ -50,24 +50,10 @@ export function LoginScreen() {
   const title = mode === "crear" ? "Crea tu estudio." : mode === "recuperar" ? "Elige una contraseña nueva." : "Entra a tu estudio."
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
-      <section className="hidden bg-card px-12 py-16 lg:flex lg:flex-col lg:justify-between">
-        <p className="font-serif text-2xl">Compás</p>
-        <div className="max-w-md">
-          <h1 className="font-serif text-5xl tracking-tight">El estudio de la obra, el pago y la gente.</h1>
-          <p className="mt-4 text-muted-foreground">
-            Splits, acuerdos, comprobantes y la red con la que trabajas. Cada cuenta guarda su escritorio en este
-            navegador.
-          </p>
-        </div>
-        <p className="text-sm text-muted-foreground">Documentos, conciliación y colaboradores en un solo lugar.</p>
-      </section>
-      <section className="flex items-center px-5 py-16">
-        <form onSubmit={submit} className="mx-auto grid w-full max-w-sm gap-4">
-          <div className="lg:hidden">
-            <p className="font-serif text-2xl">Compás</p>
-          </div>
-          <h2 className="font-serif text-4xl tracking-tight">{title}</h2>
+    <div className="flex min-h-svh items-center justify-center px-4 py-12">
+      <form onSubmit={submit} className="grid w-full max-w-md gap-4 rounded-lg border border-border bg-card px-5 py-6 sm:px-7">
+          <p className="mark text-center text-5xl leading-none text-white">Compás</p>
+          <h2 className="text-center text-xl">{title}</h2>
           {mode === "recuperar" ? (
             <p className="text-sm text-muted-foreground">
               La cuenta vive en este navegador, así que la contraseña nueva se guarda aquí.
@@ -156,7 +142,6 @@ export function LoginScreen() {
             Entrar con el perfil demo
           </Button>
         </form>
-      </section>
     </div>
   )
 }

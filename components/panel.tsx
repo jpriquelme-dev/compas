@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-xl border border-border bg-card px-5 py-5 sm:px-6", className)}>{children}</section>
+  return <section className={cn("rounded-lg border border-border bg-card px-5 py-5 sm:px-6", className)}>{children}</section>
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
