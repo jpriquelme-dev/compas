@@ -155,13 +155,12 @@
   letter-spacing: 0;
 }
 
-.google-slot {
-  display: flex;
-  justify-content: center;
-}
-
-.google-slot > div {
-  margin-inline: auto;
+.google-hit,
+.google-hit > div,
+.google-hit iframe {
+  width: 100% !important;
+  height: 44px !important;
+  opacity: 0.01;
 }
 
 @media print {

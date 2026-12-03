@@ -1,4 +1,4 @@
-import type { Post, Producer } from "@/lib/types"
+import type { Post, PostComment, Producer } from "@/lib/types"
 
 export const PRODUCERS: Producer[] = [
   {
@@ -205,8 +205,12 @@ export const SEED_POSTS: Post[] = [
     body: "Una carpeta de toms y rims grabados en una pieza. Sirven cuando el preset trae cola y tapa la voz. Los dejo a 90 BPM para estirarlos.",
     tool: "Ableton",
     link: "",
-    fileName: "",
-    fileUrl: "",
+    fileName: "percusion-seca.svg",
+    fileUrl:
+      "data:image/svg+xml," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220"><rect width="640" height="220" fill="#1b2429"/><path d="M20 120h40l20-70 24 140 18-90 16 40h480" fill="none" stroke="#5cb89c" stroke-width="4"/></svg>',
+      ),
     createdAt: "2026-11-20T15:00:00.000Z",
     sample: true,
   },
@@ -232,9 +236,9 @@ export const SEED_POSTS: Post[] = [
     title: "¿Cobran el beat con fee, con puntos, o con los dos?",
     body: "En los encargos chicos pido una tarifa y un porcentaje del master. Si el tema no sale, la tarifa igual se paga. ¿Ustedes lo dejan por escrito?",
     tool: "",
-    link: "",
-    fileName: "",
-    fileUrl: "",
+    link: "https://open.spotify.com/track/0YaljhBj64lDfpakoUWkmu",
+    fileName: "nota-de-cobro.txt",
+    fileUrl: "data:text/plain,Fee%20al%20entregar%20el%20beat.%20Puntos%20solo%20si%20el%20tema%20sale.",
     createdAt: "2026-11-28T15:00:00.000Z",
     sample: true,
   },
@@ -320,6 +324,41 @@ export const SEED_POSTS: Post[] = [
     fileName: "",
     fileUrl: "",
     createdAt: "2026-11-27T15:00:00.000Z",
+    sample: true,
+  },
+]
+
+export const SEED_COMMENTS: PostComment[] = [
+  {
+    id: "note-1",
+    postId: "seed-4",
+    author: "Sala 3",
+    body: "Fee por el beat y puntos del master. Si no sale, el fee igual se cobra. Lo dejo en el acuerdo antes de mandar el archivo.",
+    createdAt: "2026-11-28T16:10:00.000Z",
+    sample: true,
+  },
+  {
+    id: "note-2",
+    postId: "seed-4",
+    author: "Muelle",
+    body: "En electrónica cobro solo fee. Los puntos los reservo cuando también hago la mezcla.",
+    createdAt: "2026-11-28T18:40:00.000Z",
+    sample: true,
+  },
+  {
+    id: "note-3",
+    postId: "seed-1",
+    author: "Taller Sur",
+    body: "Probé el sine con poco drive y el loop empuja. El sub cerrado fue lo que más ayudó.",
+    createdAt: "2026-11-18T19:00:00.000Z",
+    sample: true,
+  },
+  {
+    id: "note-4",
+    postId: "seed-6",
+    author: "Patio",
+    body: "Armo el coro primero. La estrofa sale después, cuando ya sé a dónde vuelve.",
+    createdAt: "2026-11-22T18:20:00.000Z",
     sample: true,
   },
 ]

@@ -2,13 +2,13 @@
 
 import { useState, useSyncExternalStore } from "react"
 import Link from "next/link"
-import { ArrowBigDown, ArrowBigUp } from "lucide-react"
+import { ArrowBigDown, ArrowBigUp, MessageSquare, Paperclip } from "lucide-react"
 import { PostComposer } from "@/components/post-composer"
 import { Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
 import { formatWhen } from "@/lib/format"
 import { GENEROS, slugGenero } from "@/lib/genres"
-import { deletePost, visiblePosts } from "@/lib/store"
+import { commentsFor, deletePost, visiblePosts } from "@/lib/store"
 import type { Post, PostKind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -85,7 +85,14 @@ export function ForumFeed({ genre }: { genre?: string }) {
         ) : (
           <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
             {posts.map((post) => (
-              <PostRow key={post.id} post={post} vote={votes[post.id] || 0} onVote={vote} onDelete={() => deletePost(post.id)} />
+              <PostRow
+                key={post.id}
+                post={post}
+                comments={commentsFor(post.id, snapshot.comments).length}
+                vote={votes[post.id] || 0}
+                onVote={vote}
+                onDelete={() => deletePost(post.id)}
+              />
             ))}
           </ul>
         )}
@@ -97,16 +104,19 @@ export function ForumFeed({ genre }: { genre?: string }) {
 
 function PostRow({
   post,
+  comments,
   vote,
   onVote,
   onDelete,
 }: {
   post: Post
+  comments: number
   vote: number
   onVote: (id: string, next: 1 | -1) => void
   onDelete: () => void
 }) {
   const score = 1 + vote
+  const href = `/comunidad/p/${post.id}`
   return (
     <li className="flex gap-3 px-3 py-4">
       <div className="flex flex-col items-center text-[#c9d2d9]">
@@ -128,28 +138,35 @@ function PostRow({
           {post.tool ? ` · ${post.tool}` : ""}
           {post.sample ? " · Muestra" : ""}
         </p>
-        <h2 className="mt-1 text-lg">{post.title}</h2>
-        <p className="mt-1 text-sm whitespace-pre-wrap text-[#d5dde3]">{post.body}</p>
-        {post.link.startsWith("https://") || post.link.startsWith("http://") ? (
-          <a className="mt-2 inline-block text-sm text-primary underline-offset-4 hover:underline" href={post.link} target="_blank" rel="noreferrer">
-            {post.link}
-          </a>
-        ) : null}
-        {post.fileUrl ? (
-          post.fileUrl.startsWith("data:image/") ? (
-            <img src={post.fileUrl} alt={post.fileName || "Adjunto"} className="mt-3 max-h-56 rounded-xl object-cover" />
-          ) : (
-            <a className="mt-2 block text-sm text-primary underline-offset-4 hover:underline" href={post.fileUrl} download={post.fileName || "archivo"}>
-              {post.fileName || "Archivo"}
-            </a>
-          )
-        ) : null}
-        {!post.sample ? (
-          <button type="button" className="mt-2 text-xs text-muted-foreground underline-offset-4 hover:underline" onClick={onDelete}>
-            Borrar
-          </button>
-        ) : null}
+        <h2 className="mt-1 text-lg">
+          <Link href={href} className="hover:underline">
+            {post.title}
+          </Link>
+        </h2>
+        <p className="mt-1 line-clamp-2 text-sm text-[#d5dde3]">{post.body}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <Link href={href} className="inline-flex items-center gap-1 font-bold text-[#c9d2d9] hover:text-white">
+            <MessageSquare className="size-3.5" />
+            {comments === 1 ? "1 comentario" : `${comments} comentarios`}
+          </Link>
+          {post.fileName || post.fileUrl ? (
+            <Link href={href} className="inline-flex items-center gap-1 hover:text-white">
+              <Paperclip className="size-3.5" />
+              {post.fileName || "Adjunto"}
+            </Link>
+          ) : null}
+          {!post.sample ? (
+            <button type="button" className="underline-offset-4 hover:underline" onClick={onDelete}>
+              Borrar
+            </button>
+          ) : null}
+        </div>
       </div>
+      {post.fileUrl.startsWith("data:image/") ? (
+        <Link href={href} className="hidden shrink-0 sm:block">
+          <img src={post.fileUrl} alt="" className="size-16 rounded-lg object-cover" />
+        </Link>
+      ) : null}
     </li>
   )
 }

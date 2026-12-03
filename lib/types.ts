@@ -117,6 +117,15 @@ export type Post = {
   sample: boolean
 }
 
+export type PostComment = {
+  id: string
+  postId: string
+  author: string
+  body: string
+  createdAt: string
+  sample: boolean
+}
+
 export type KitName = "dembow" | "trap" | "house" | "pop" | "folk" | "rock" | "jazz"
 
 export type PlanId = "free" | "studio" | "vip"

@@ -1,7 +1,7 @@
-import { SEED_POSTS } from "@/lib/catalog"
+import { SEED_COMMENTS, SEED_POSTS } from "@/lib/catalog"
 import { isSpotifyId, safeCover, safePreview } from "@/lib/spotify"
 import { ACCENTS, documentLimitMessage, likeLimitMessage, planAllows } from "@/lib/plans"
-import type { AcuerdoDoc, Attachment, ChatThread, Doc, PlanId, Post, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
+import type { AcuerdoDoc, Attachment, ChatThread, Doc, PlanId, Post, PostComment, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
 import { emptyProfile } from "@/lib/types"
 
 const INCOMING_SEED = ["isla", "nina", "kenji"]
@@ -9,6 +9,7 @@ const INCOMING_SEED = ["isla", "nina", "kenji"]
 const LEGACY_KEY = "compas.v1"
 const MAX_DOCS = 80
 const MAX_POSTS = 100
+const MAX_COMMENTS = 400
 const MAX_TRACKS = 3
 const MAX_FILES = 6
 
@@ -18,6 +19,7 @@ export type Snapshot = {
   profile: Profile
   documents: Doc[]
   posts: Post[]
+  comments: PostComment[]
   likes: string[]
   passes: string[]
   connections: string[]
@@ -34,6 +36,7 @@ type Saved = {
   profile: Profile
   documents: Doc[]
   posts: Post[]
+  comments: PostComment[]
   likes: string[]
   passes: string[]
   connections: string[]
@@ -56,6 +59,7 @@ const emptyData = {
   profile: emptyProfile(),
   documents: [] as Doc[],
   posts: [] as Post[],
+  comments: [] as PostComment[],
   likes: [] as string[],
   passes: [] as string[],
   connections: [] as string[],
@@ -172,6 +176,12 @@ function normalizePost(post: Post): Post {
   }
 }
 
+function isComment(value: unknown): value is PostComment {
+  if (!value || typeof value !== "object") return false
+  const comment = value as PostComment
+  return isString(comment.id) && isString(comment.postId) && isString(comment.author) && isString(comment.body) && comment.sample === false
+}
+
 function asPlan(value: unknown): PlanId {
   return value === "studio" || value === "vip" ? value : "free"
 }
@@ -206,6 +216,7 @@ function readSaved(): Omit<Snapshot, "ready"> {
       profile: isProfile(parsed.profile) ? normalizeProfile(parsed.profile) : emptyProfile(),
       documents: Array.isArray(parsed.documents) ? parsed.documents.filter(isDoc).slice(0, MAX_DOCS).map(normalizeDoc) : [],
       posts: Array.isArray(parsed.posts) ? parsed.posts.filter(isPost).slice(0, MAX_POSTS).map(normalizePost) : [],
+      comments: Array.isArray(parsed.comments) ? parsed.comments.filter(isComment).slice(0, MAX_COMMENTS) : [],
       likes: Array.isArray(parsed.likes) ? parsed.likes.filter(isString) : [],
       passes: Array.isArray(parsed.passes) ? parsed.passes.filter(isString) : [],
       connections: Array.isArray(parsed.connections) ? parsed.connections.filter(isString) : [],
@@ -236,6 +247,7 @@ function persist(next: Snapshot) {
       profile: next.profile,
       documents: next.documents,
       posts: next.posts,
+      comments: next.comments,
       likes: next.likes,
       passes: next.passes,
       connections: next.connections,
@@ -396,7 +408,33 @@ export function addPost(post: Post) {
 
 export function deletePost(id: string) {
   const next = current()
-  persist({ ...next, loadError: null, posts: next.posts.filter((post) => post.id !== id) })
+  persist({
+    ...next,
+    loadError: null,
+    posts: next.posts.filter((post) => post.id !== id),
+    comments: next.comments.filter((comment) => comment.postId !== id),
+  })
+}
+
+export function addComment(comment: PostComment): string | null {
+  const body = comment.body.trim()
+  if (comment.author.trim().length < 2) return "Pon tu nombre en el perfil para comentar."
+  if (body.length < 2) return "Escribe el comentario."
+  const next = current()
+  const clean: PostComment = {
+    ...comment,
+    author: comment.author.trim().slice(0, 80),
+    body: body.slice(0, 500),
+    sample: false,
+  }
+  persist({ ...next, loadError: null, comments: [...next.comments, clean].slice(-MAX_COMMENTS) })
+  return null
+}
+
+export function commentsFor(postId: string, own: PostComment[]): PostComment[] {
+  return [...SEED_COMMENTS.filter((comment) => comment.postId === postId), ...own.filter((comment) => comment.postId === postId)].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
+  )
 }
 
 export function forgetDemo(id: string) {

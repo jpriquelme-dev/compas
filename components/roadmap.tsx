@@ -6,6 +6,7 @@ const NOW = [
   "Conciliación de pagos recibidos contra los acuerdos.",
   "Directorio para conectar y dejar notas de trabajo.",
   "Foto de perfil, galería y adjuntos en el documento.",
+  "Comunidad con posts que se abren, comentarios y adjuntos en este navegador.",
 ]
 
 const NEXT = [
@@ -50,7 +51,7 @@ export function Roadmap() {
         <Eyebrow>Hoja de ruta</Eyebrow>
         <h1 className="mt-3 font-serif text-4xl tracking-tight">Hacia el escritorio completo del músico.</h1>
         <p className="mt-3 text-muted-foreground">
-          Compás ya cubre el papel de la sesión, el dinero que entró y la red de trabajo. Esto es lo que sigue.
+          Para una beta alcanza el estudio en este navegador: documentos, red, comunidad y el perfil. Lo que falta es que otra persona entre desde su teléfono al mismo documento, y que el cobro deje de ser una simulación.
         </p>
       </div>
       <Panel>
