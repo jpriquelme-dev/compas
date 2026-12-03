@@ -46,7 +46,6 @@ export function PersonProfile({ params }: { params: Promise<{ id: string }> }) {
           </span>
         )}
         <div>
-          <p className="text-xs tracking-[0.16em] uppercase text-muted-foreground">Perfil de muestra</p>
           <h1 className="font-serif text-4xl tracking-tight">{person.name}</h1>
           <p className="text-sm text-muted-foreground">
             {person.role} · {person.city}
@@ -90,7 +89,7 @@ export function PersonProfile({ params }: { params: Promise<{ id: string }> }) {
       <p className="text-sm text-muted-foreground">
         {person.tracks && person.tracks.length > 0
           ? "La foto y los temas salen del catálogo público de Spotify. El play es un adelanto de treinta segundos."
-          : `${person.name.split(" ")[0]} es una persona ficticia del directorio. El boceto es un ritmo de 30 segundos armado en el navegador.`}
+          : "El boceto es un ritmo de 30 segundos armado en el navegador."}
       </p>
     </div>
   )

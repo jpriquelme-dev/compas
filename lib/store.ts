@@ -1,10 +1,8 @@
-import { SEED_COMMENTS, SEED_POSTS } from "@/lib/catalog"
+import { PRODUCERS, SEED_COMMENTS, SEED_POSTS } from "@/lib/catalog"
 import { isSpotifyId, safeCover, safePreview } from "@/lib/spotify"
 import { ACCENTS, documentLimitMessage, likeLimitMessage, planAllows } from "@/lib/plans"
 import type { AcuerdoDoc, Attachment, ChatThread, Doc, PlanId, Post, PostComment, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
 import { emptyProfile } from "@/lib/types"
-
-const INCOMING_SEED = ["isla", "nina", "kenji"]
 
 const LEGACY_KEY = "compas.v1"
 const MAX_DOCS = 80
@@ -65,7 +63,7 @@ const emptyData = {
   connections: [] as string[],
   notes: [] as WorkNote[],
   plan: "free" as PlanId,
-  incoming: INCOMING_SEED,
+  incoming: [] as string[],
   inboxSeeded: true,
   chats: [] as ChatThread[],
   likeStamps: [] as string[],
@@ -184,6 +182,12 @@ function isComment(value: unknown): value is PostComment {
   return isString(comment.id) && isString(comment.postId) && isString(comment.author) && isString(comment.body) && comment.sample === false
 }
 
+function onlyCatalog(ids: unknown): string[] {
+  const known = new Set(PRODUCERS.map((person) => person.id))
+  if (!Array.isArray(ids)) return []
+  return ids.filter((id): id is string => isString(id) && known.has(id))
+}
+
 function asPlan(value: unknown): PlanId {
   return value === "studio" || value === "vip" ? value : "free"
 }
@@ -216,22 +220,28 @@ function readSaved(): Omit<Snapshot, "ready"> {
     const seeded = parsed.inboxSeeded === true
     return {
       profile: isProfile(parsed.profile) ? normalizeProfile(parsed.profile) : emptyProfile(),
-      documents: Array.isArray(parsed.documents) ? parsed.documents.filter(isDoc).slice(0, MAX_DOCS).map(normalizeDoc) : [],
+      documents: Array.isArray(parsed.documents)
+        ? parsed.documents
+            .filter(isDoc)
+            .slice(0, MAX_DOCS)
+            .map(normalizeDoc)
+            .filter((doc) => !doc.sample && !doc.id.startsWith("ejemplo-"))
+        : [],
       posts: Array.isArray(parsed.posts) ? parsed.posts.filter(isPost).slice(0, MAX_POSTS).map(normalizePost) : [],
       comments: Array.isArray(parsed.comments) ? parsed.comments.filter(isComment).slice(0, MAX_COMMENTS) : [],
-      likes: Array.isArray(parsed.likes) ? parsed.likes.filter(isString) : [],
-      passes: Array.isArray(parsed.passes) ? parsed.passes.filter(isString) : [],
-      connections: Array.isArray(parsed.connections) ? parsed.connections.filter(isString) : [],
+      likes: onlyCatalog(parsed.likes),
+      passes: onlyCatalog(parsed.passes),
+      connections: onlyCatalog(parsed.connections),
       notes: Array.isArray(parsed.notes)
         ? parsed.notes.filter(
             (note): note is WorkNote =>
-              !!note && isString(note.id) && isString(note.personId) && isString(note.body) && isString(note.createdAt),
+              !!note && isString(note.id) && isString(note.personId) && isString(note.body) && isString(note.createdAt) && onlyCatalog([note.personId]).length === 1,
           )
         : [],
       plan: asPlan(parsed.plan),
-      incoming: seeded && Array.isArray(parsed.incoming) ? parsed.incoming.filter(isString) : INCOMING_SEED,
+      incoming: onlyCatalog(seeded ? parsed.incoming : []),
       inboxSeeded: true,
-      chats: readChats(parsed.chats),
+      chats: readChats(parsed.chats).filter((thread) => onlyCatalog([thread.personId]).length === 1),
       likeStamps: Array.isArray(parsed.likeStamps) ? parsed.likeStamps.filter(isString).slice(-200) : [],
       accent: isString(parsed.accent) && ACCENTS.includes(parsed.accent as (typeof ACCENTS)[number]) ? parsed.accent : "",
       loadError: null,
@@ -449,12 +459,6 @@ export function forgetDemo(id: string) {
   })
 }
 
-const OPENERS: Record<string, string> = {
-  isla: "Escuché el boceto. Si el like es mutuo, armemos la sesión en Ñuñoa.",
-  nina: "Me sirve tu sonido. Cuéntame qué tema quieres cerrar.",
-  kenji: "El reparto de Marea puede quedar en un splitsheet. ¿Lo vemos?",
-}
-
 function withThread(chats: ChatThread[], personId: string): ChatThread[] {
   if (chats.some((thread) => thread.personId === personId)) return chats
   return [
@@ -464,7 +468,7 @@ function withThread(chats: ChatThread[], personId: string): ChatThread[] {
         {
           id: `open-${personId}`,
           from: "them",
-          body: OPENERS[personId] || "Like mutuo. Este perfil es de muestra y el mensaje queda en este navegador.",
+          body: "Like mutuo. El mensaje queda en este navegador.",
           createdAt: new Date().toISOString(),
         },
       ],

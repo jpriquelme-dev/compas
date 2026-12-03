@@ -1,13 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { buttonVariants } from "@/components/ui/button"
 import { Eyebrow, Panel, Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
-import { docKindLabel, docTitle, isSigned, sampleDocs, signatureCount } from "@/lib/docs"
+import { docKindLabel, docTitle, isSigned, signatureCount } from "@/lib/docs"
 import { formatWhen } from "@/lib/format"
-import { upsertDoc } from "@/lib/store"
 
 const ACTIONS = [
   { href: "/documentos/split", label: "Splitsheet" },
@@ -17,16 +15,7 @@ const ACTIONS = [
 
 export function DocList() {
   const { snapshot } = useStore()
-  const router = useRouter()
   if (!snapshot.ready) return <Pending label="Buscando documentos…" />
-
-  function loadSamples() {
-    const stamp = new Date().toISOString()
-    for (const doc of sampleDocs(stamp)) {
-      if (!snapshot.documents.some((item) => item.id === doc.id)) upsertDoc(doc)
-    }
-    router.push("/documentos/ejemplo-split")
-  }
 
   return (
     <div className="grid gap-8">
@@ -50,12 +39,7 @@ export function DocList() {
       {snapshot.documents.length === 0 ? (
         <Panel>
           <p className="font-medium">Todavía no hay documentos.</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Empieza por un splitsheet o carga tres ejemplos para ver cómo quedan firmados.
-          </p>
-          <button type="button" className={buttonVariants({ variant: "outline", className: "mt-4 h-11" })} onClick={loadSamples}>
-            Cargar tres ejemplos
-          </button>
+          <p className="mt-2 text-sm text-muted-foreground">Empieza por un splitsheet, un acuerdo o un comprobante.</p>
         </Panel>
       ) : (
         <ul className="grid gap-3">

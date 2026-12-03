@@ -28,9 +28,7 @@ export function Network() {
       <div className="max-w-2xl">
         <Eyebrow>Red</Eyebrow>
         <h1 className="mt-3 font-serif text-4xl tracking-tight">Con quién puedes armar la siguiente sesión.</h1>
-        <p className="mt-3 text-muted-foreground">
-          Un directorio de muestra. Algunos perfiles traen la foto y tres temas públicos de Spotify. El resto es ficticio.
-        </p>
+        <p className="mt-3 text-muted-foreground">Conectas, dejas una nota de trabajo y marcas Liked. El directorio está vacío.</p>
       </div>
       <section className="grid gap-3">
         <h2 className="text-2xl">Liked</h2>
@@ -66,6 +64,11 @@ export function Network() {
           </button>
         ))}
       </div>
+      {people.length === 0 ? (
+        <Panel>
+          <p className="font-medium">Todavía no hay perfiles.</p>
+        </Panel>
+      ) : null}
       <ul className="grid gap-3 lg:grid-cols-2">
         {people.map((person) => {
           const linked = snapshot.connections.includes(person.id)

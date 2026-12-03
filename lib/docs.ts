@@ -1,4 +1,4 @@
-import type { AcuerdoDoc, Doc, PayMode, ReceiptDoc, SplitDoc, SplitParty } from "@/lib/types"
+import type { Doc, PayMode, SplitParty } from "@/lib/types"
 
 export const PARTY_ROLES = ["Composición", "Letra", "Producción", "Master", "Intérprete", "Mezcla"] as const
 
@@ -130,80 +130,3 @@ export function modeLabel(mode: PayMode): string {
   return "Tarifa y porcentaje"
 }
 
-export function sampleDocs(createdAt: string): Doc[] {
-  const split: SplitDoc = {
-    id: "ejemplo-split",
-    kind: "split",
-    sample: true,
-    createdAt,
-    song: "Marea (ejemplo)",
-    aka: "Marea en Ñuñoa",
-    sheetDate: "2026-12-02",
-    parties: [
-      {
-        id: "ej-1",
-        name: "Isla Ruiz",
-        role: "Composición",
-        email: "isla@estudio.test",
-        affiliation: "SCD",
-        publisher: "Isla Ruiz",
-        percent: 60,
-        signedName: null,
-        signedAt: null,
-      },
-      {
-        id: "ej-2",
-        name: "Kenji Mora",
-        role: "Producción",
-        email: "kenji@estudio.test",
-        affiliation: "SCD",
-        publisher: "Estudio Mora",
-        percent: 40,
-        signedName: null,
-        signedAt: null,
-      },
-    ],
-    attachments: [],
-  }
-  const acuerdo: AcuerdoDoc = {
-    id: "ejemplo-acuerdo",
-    kind: "acuerdo",
-    sample: true,
-    createdAt,
-    title: "Producción de Marea (ejemplo)",
-    client: "Isla Ruiz",
-    worker: "Kenji Mora",
-    mode: "ambos",
-    fee: 180000,
-    percent: 15,
-    percentOf: "las regalías del master",
-    scope: "Producir, arreglar y entregar la sesión de Marea lista para mezcla.",
-    deliverables: "Sesión, stems y un bounce en WAV.",
-    due: "2026-12-20",
-    clientSignedName: null,
-    clientSignedAt: null,
-    workerSignedName: null,
-    workerSignedAt: null,
-    attachments: [],
-  }
-  const receipt: ReceiptDoc = {
-    id: "ejemplo-comprobante",
-    kind: "comprobante",
-    sample: true,
-    createdAt,
-    number: "COMP-0001",
-    payer: "Isla Ruiz",
-    receiver: "Kenji Mora",
-    amount: 90000,
-    concept: "Primera cuota de la producción de Marea (ejemplo)",
-    method: "Transferencia",
-    currency: "CLP",
-    date: "2026-12-02",
-    signedName: null,
-    signedAt: null,
-    status: "pendiente",
-    acuerdoId: "ejemplo-acuerdo",
-    attachments: [],
-  }
-  return [split, acuerdo, receipt]
-}

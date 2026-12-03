@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { enterDemo, loginAccount, registerAccount, resetPassword } from "@/lib/auth"
+import { loginAccount, registerAccount, resetPassword } from "@/lib/auth"
 import { GoogleButton } from "@/components/google-button"
 import { SpotifyButton } from "@/components/spotify-button"
 import { Button } from "@/components/ui/button"
@@ -141,9 +141,6 @@ export function LoginScreen() {
             <SpotifyButton onError={setError} />
             <GoogleButton onError={setError} />
           </div>
-          <Button type="button" variant="outline" className="h-11" onClick={() => void enterDemo()}>
-            Entrar con el perfil demo
-          </Button>
         </form>
     </div>
   )

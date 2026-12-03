@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     default: "Compás",
     template: "%s · Compás",
   },
-  description: "Splitsheets, acuerdos, comprobantes, perfil con tus temas y demos de treinta segundos.",
+  description: "Splitsheets, acuerdos, comprobantes, perfil con tus temas y adelantos de treinta segundos.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

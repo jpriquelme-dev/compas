@@ -50,7 +50,7 @@ export function SwipeDeck() {
         <p className="text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase">Demos</p>
         <h1 className="mt-3 font-serif text-4xl tracking-tight">Treinta segundos y decides.</h1>
         <p className="mt-3 text-muted-foreground">
-          Aparece un productor, sus obras y un boceto. Te interesa o pasas. Las personas del mazo son de muestra.
+          Aparece un productor, sus obras y un boceto. Te interesa o pasas.
         </p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por género">
@@ -132,7 +132,7 @@ export function SwipeDeck() {
         </article>
       ) : (
         <Panel>
-          <p>No quedan demos en {genre === "Todos" ? "el mazo" : genre}.</p>
+          <p>No quedan perfiles en {genre === "Todos" ? "el mazo" : genre}.</p>
           {snapshot.passes.length > 0 ? (
             <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => clearPasses()}>
               Ver de nuevo los que pasaste

@@ -85,6 +85,7 @@ export function DiscoverDeck() {
             onPass={pass}
             onLike={like}
             onRewind={rewind}
+            catalogEmpty={PRODUCERS.length === 0}
             onFilters={() => setPrefsOpen(true)}
             onClear={() => {
               setRole("todos")
@@ -111,7 +112,7 @@ export function DiscoverDeck() {
                     }}
                   >
                     <p className="text-lg font-bold">{item}</p>
-                    <p className="text-xs text-muted-foreground">{count === 1 ? "1 perfil de muestra" : `${count} perfiles de muestra`}</p>
+                    <p className="text-xs text-muted-foreground">{count === 1 ? "1 perfil" : `${count} perfiles`}</p>
                   </button>
                 )
               })}
@@ -121,11 +122,12 @@ export function DiscoverDeck() {
         {tab === "likes" ? (
           canSee ? (
             <ul className="grid content-start gap-2 overflow-y-auto">
+              {incoming.length === 0 ? <li className="text-sm text-muted-foreground">Nadie te ha dado like.</li> : null}
               {incoming.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3">
                   <div>
                     <p className="font-bold">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">Te dio like · perfil de muestra</p>
+                    <p className="text-xs text-muted-foreground">Te dio like</p>
                   </div>
                   {snapshot.likes.includes(item.id) ? (
                     <button type="button" className="text-sm font-bold text-primary" onClick={() => { setOpenId(item.id); setTab("chat") }}>
@@ -158,7 +160,7 @@ export function DiscoverDeck() {
               {person && thread ? (
                 <section className="grid gap-3 rounded-2xl bg-card p-4">
                   <h2 className="text-xl">{person.name}</h2>
-                  <p className="text-xs text-muted-foreground">Perfil de muestra. Los mensajes quedan en este navegador.</p>
+                  <p className="text-xs text-muted-foreground">Los mensajes quedan en este navegador.</p>
                   <ul className="grid max-h-64 gap-2 overflow-y-auto">
                     {thread.messages.map((message) => (
                       <li key={message.id} className={message.from === "me" ? "justify-self-end rounded-2xl bg-primary px-3 py-2 text-sm text-primary-foreground" : "justify-self-start rounded-2xl bg-[#242c32] px-3 py-2 text-sm"}>
@@ -239,6 +241,7 @@ function SwipeCard({
   onPass,
   onLike,
   onRewind,
+  catalogEmpty,
   onFilters,
   onClear,
   onReplay,
@@ -249,6 +252,7 @@ function SwipeCard({
   onPass: (id: string) => void
   onLike: (id: string) => void
   onRewind: () => void
+  catalogEmpty: boolean
   onFilters: () => void
   onClear: () => void
   onReplay: () => void
@@ -257,13 +261,17 @@ function SwipeCard({
     return (
       <div className="grid h-full place-items-center rounded-3xl bg-card px-6 text-center">
         <div>
-          <p>No hay más perfiles con estas preferencias.</p>
-          <button type="button" className="mt-3 text-sm font-bold text-primary" onClick={onClear}>
-            Quitar filtros
-          </button>
-          <button type="button" className="mt-2 block w-full text-sm text-muted-foreground" onClick={onReplay}>
-            Volver a ver los que pasaste
-          </button>
+          <p>{catalogEmpty ? "Todavía no hay perfiles." : "No hay más perfiles con estas preferencias."}</p>
+          {catalogEmpty ? null : (
+            <>
+              <button type="button" className="mt-3 text-sm font-bold text-primary" onClick={onClear}>
+                Quitar filtros
+              </button>
+              <button type="button" className="mt-2 block w-full text-sm text-muted-foreground" onClick={onReplay}>
+                Volver a ver los que pasaste
+              </button>
+            </>
+          )}
         </div>
       </div>
     )
@@ -433,7 +441,7 @@ function Preferences({
             ))}
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">Estos filtros solo ordenan los perfiles de muestra. No limitan quién puede darte like.</p>
+        <p className="text-sm text-muted-foreground">Estos filtros ordenan los perfiles. No limitan quién puede darte like.</p>
       </div>
     </div>
   )

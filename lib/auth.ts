@@ -1,6 +1,5 @@
-import { sampleDocs } from "@/lib/docs"
 import { passwordIssues } from "@/lib/password"
-import { bindAccount, getSnapshot, markDemo, saveProfile, setPlan, toggleConnection, upsertDoc } from "@/lib/store"
+import { bindAccount, getSnapshot, saveProfile } from "@/lib/store"
 
 const ACCOUNTS_KEY = "compas.accounts.v1"
 const SESSION_KEY = "compas.session.v1"
@@ -38,7 +37,14 @@ function readAccounts(): Account[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]") as Account[]
     if (!Array.isArray(parsed)) return []
-    return parsed.filter((account) => account && typeof account.email === "string" && typeof account.passwordHash === "string")
+    const accounts = parsed.filter((account) => account && typeof account.email === "string" && typeof account.passwordHash === "string")
+    const kept = accounts.filter((account) => account.id !== "demo-studio" && account.email.toLowerCase() !== "demo@compas.studio")
+    if (kept.length !== accounts.length) {
+      writeAccounts(kept)
+      localStorage.removeItem("compas.workspace.demo-studio")
+      if (localStorage.getItem(SESSION_KEY) === "demo-studio") localStorage.removeItem(SESSION_KEY)
+    }
+    return kept
   } catch {
     return []
   }
@@ -190,39 +196,6 @@ export async function loginWithSpotify(profile: { id: string; email: string; nam
   const current = getSnapshot().profile
   if (!current.name) saveProfile({ ...current, name: account.name })
   return null
-}
-
-export async function enterDemo(): Promise<void> {
-  const email = "demo@compas.studio"
-  const accounts = readAccounts()
-  let account = accounts.find((item) => item.email === email)
-  if (!account) {
-    account = {
-      id: "demo-studio",
-      name: "Mina Salazar",
-      email,
-      passwordHash: await hashPassword(email, "Demo123!"),
-    }
-    writeAccounts([...accounts, account])
-  }
-  publish(account)
-  if (getSnapshot().plan === "free") setPlan("studio")
-  const snap = getSnapshot()
-  if (!snap.profile.name) {
-    saveProfile({
-      ...snap.profile,
-      name: "Mina Salazar",
-      role: "productor",
-      city: "Santiago",
-      bio: "Produzco urbano y pop en una pieza de Ñuñoa. Busco voces y mezclas para cerrar el tema.",
-      links: { instagram: "@minasalazar", soundcloud: "minasalazar", web: "https://compas.studio" },
-    })
-    for (const doc of sampleDocs(new Date().toISOString())) {
-      if (!getSnapshot().documents.some((item) => item.id === doc.id)) upsertDoc(doc)
-    }
-    toggleConnection("isla")
-    markDemo("kenji", "like")
-  }
 }
 
 export function logoutAccount() {

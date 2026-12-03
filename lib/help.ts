@@ -21,13 +21,13 @@ export const FAQ = [
   },
   {
     q: "¿Cómo funciona Descubre?",
-    a: "Ves un perfil de muestra, escuchas el boceto y das like o lo pasas. Si esa persona también te dio like, el like es mutuo y, con Studio o VIP, se abre el chat.",
+    a: "Ves un perfil, escuchas y das like o lo pasas. Si el like es mutuo, Studio y VIP abren el chat. Hoy el directorio está vacío.",
     keys: ["descubre", "like", "tinder", "match", "chat", "mensaje"],
   },
   {
-    q: "¿Las personas de la red son reales?",
-    a: "No. Los perfiles del directorio y sus likes de muestra son ficticios. Los mensajes quedan en este navegador.",
-    keys: ["real", "fictic", "muestra", "demo", "perfil"],
+    q: "¿Hay gente en la red?",
+    a: "Todavía no. Descubre y la red quedan vacíos hasta que haya perfiles.",
+    keys: ["real", "fictic", "muestra", "demo", "perfil", "gente", "vací"],
   },
   {
     q: "¿Google y Spotify?",

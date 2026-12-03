@@ -1,7 +1,7 @@
 import { Eyebrow, Panel } from "@/components/panel"
 
 const NOW = [
-  "Cuenta en este navegador, con contraseña fuerte, recuperación y Google cuando el despliegue lo tiene. Hay un perfil demo.",
+  "Cuenta en este navegador, con contraseña fuerte, recuperación y Google cuando el despliegue lo tiene.",
   "Splitsheet, acuerdo y comprobante, con firma, PDF y envío.",
   "Conciliación de pagos recibidos contra los acuerdos.",
   "Directorio para conectar y dejar notas de trabajo.",

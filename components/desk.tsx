@@ -67,8 +67,7 @@ export function Desk() {
         <Eyebrow>Para productores y artistas</Eyebrow>
         <h1 className="mt-3 text-4xl tracking-tight sm:text-5xl">La sesión queda por escrito.</h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          {name ? `${name}, arma` : "Arma"} el splitsheet, el acuerdo y el comprobante. Muestra tus temas. Escucha un
-          demo de treinta segundos y di si te interesa.
+          {name ? `${name}, arma` : "Arma"} el splitsheet, el acuerdo y el comprobante. Muestra tus temas y encuentra con quién trabajar.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/documentos/split" className={buttonVariants({ size: "lg", className: "h-11 px-4" })}>
