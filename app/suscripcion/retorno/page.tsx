@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense } from "react"
+import { PAY_PROOF_KEY } from "@/lib/pay-proof"
 import { setPlan } from "@/lib/store"
 import type { PlanId } from "@/lib/types"
 
@@ -17,16 +18,18 @@ function ReturnInner() {
 
   useEffect(() => {
     if (cancelled || !known || !token || (provider !== "webpay" && provider !== "paypal")) return
+    const proof = sessionStorage.getItem(PAY_PROOF_KEY) || ""
     let live = true
     void fetch("/api/billing/confirm", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ provider, token }),
+      body: JSON.stringify({ provider, token, proof }),
     })
       .then((response) => response.json())
       .then((body: { ok?: boolean; plan?: PlanId; error?: string }) => {
         if (!live) return
         if (body.ok && (body.plan === "studio" || body.plan === "vip")) {
+          sessionStorage.removeItem(PAY_PROOF_KEY)
           setPlan(body.plan)
           setText(body.plan === "vip" ? "VIP quedó activo." : "Studio quedó activo.")
           return

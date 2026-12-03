@@ -6,6 +6,7 @@ import { Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
 import { ACCENTS, PLAN_PRICE } from "@/lib/plans"
 import { formatCLP } from "@/lib/format"
+import { PAY_PROOF_KEY } from "@/lib/pay-proof"
 import { setAccent, setPlan } from "@/lib/store"
 import type { PlanId } from "@/lib/types"
 
@@ -39,9 +40,10 @@ export function BillingPanel() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ plan, provider }),
     })
-    const body = (await response.json()) as { url?: string; error?: string }
+    const body = (await response.json()) as { url?: string; proof?: string; error?: string }
     setPending(false)
-    if (body.url && safePayUrl(body.url)) {
+    if (body.url && body.proof && safePayUrl(body.url)) {
+      sessionStorage.setItem(PAY_PROOF_KEY, body.proof)
       const link = document.createElement("a")
       link.href = body.url
       link.rel = "noreferrer"

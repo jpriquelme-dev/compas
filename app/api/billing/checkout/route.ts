@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import { rememberCharge } from "@/lib/charges"
 import { PLAN_PRICE } from "@/lib/plans"
 import type { PlanId } from "@/lib/types"
@@ -72,8 +73,9 @@ export async function POST(request: Request) {
       const redirect = new URL(body.url)
       if (redirect.hostname !== new URL(host).hostname) return Response.json({ error: "Webpay devolvió una dirección inesperada." }, { status: 502 })
       redirect.searchParams.set("token_ws", body.token)
-      rememberCharge(body.token, plan, amount)
-      return Response.json({ url: redirect.toString() })
+      const proof = randomBytes(32).toString("base64url")
+      rememberCharge(body.token, plan, amount, proof)
+      return Response.json({ url: redirect.toString(), proof })
     } catch {
       return Response.json({ error: "Webpay no respondió." }, { status: 502 })
     }
@@ -120,8 +122,9 @@ export async function POST(request: Request) {
     if (!order.id || !approve) return Response.json({ error: "PayPal no devolvió el pago." }, { status: 502 })
     const redirect = new URL(approve)
     if (!redirect.hostname.endsWith("paypal.com")) return Response.json({ error: "PayPal devolvió una dirección inesperada." }, { status: 502 })
-    rememberCharge(order.id, plan, amount)
-    return Response.json({ url: redirect.toString() })
+    const proof = randomBytes(32).toString("base64url")
+    rememberCharge(order.id, plan, amount, proof)
+    return Response.json({ url: redirect.toString(), proof })
   } catch {
     return Response.json({ error: "PayPal no respondió." }, { status: 502 })
   }

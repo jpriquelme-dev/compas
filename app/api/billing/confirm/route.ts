@@ -1,4 +1,4 @@
-import { dropCharge, peekCharge } from "@/lib/charges"
+import { dropCharge, ownsCharge, peekCharge } from "@/lib/charges"
 import { PLAN_PRICE } from "@/lib/plans"
 
 const hits = new Map<string, { n: number; t: number }>()
@@ -21,16 +21,21 @@ export async function POST(request: Request) {
 
   let provider = ""
   let token = ""
+  let proof = ""
   try {
-    const body = (await request.json()) as { provider?: string; token?: string }
+    const body = (await request.json()) as { provider?: string; token?: string; proof?: string }
     provider = body.provider || ""
     token = body.token || ""
+    proof = body.proof || ""
   } catch {
     return Response.json({ error: "No pude leer la confirmación." }, { status: 400 })
   }
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(token)) return Response.json({ error: "El pago no trae un token válido." }, { status: 400 })
   const charge = peekCharge(token)
   if (!charge) return Response.json({ error: "Ese pago no está pendiente en este servidor." }, { status: 404 })
+  if (!/^[A-Za-z0-9_-]{43}$/.test(proof) || !ownsCharge(token, proof)) {
+    return Response.json({ error: "Este pago pertenece a otra sesión." }, { status: 403 })
+  }
 
   if (provider === "webpay") {
     const commerce = process.env.WEBPAY_COMMERCE_CODE
