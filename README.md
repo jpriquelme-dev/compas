@@ -18,7 +18,7 @@ Lo que escribes queda en este navegador. La firma es el nombre anotado en el pap
 
 ## Spotify
 
-Sin credenciales, pega el enlace del tema, el álbum, el artista o la playlist. Con credenciales, la búsqueda usa el flujo client-credentials y no expone el secreto al navegador. Copia `.env.example` a `.env.local` y completa los dos valores. No hace falta para probar el resto.
+Sin credenciales, pega el enlace del tema, el álbum, el artista o la playlist. Con credenciales, la búsqueda usa el flujo client-credentials y no expone el secreto al navegador. Entrar con Spotify usa el mismo cliente: en el panel de Spotify agrega la Redirect URI `https://compas.apps.grok.bot/api/spotify/callback` y, para probar aquí, `http://127.0.0.1:4731/api/spotify/callback`. Copia `.env.example` a `.env.local` y completa los dos valores. No hace falta para probar el resto.
 
 ## Publicación
 

@@ -11,6 +11,7 @@ export type Account = {
   email: string
   passwordHash: string
   googleSub?: string
+  spotifyId?: string
 }
 
 export type AuthSnapshot = {
@@ -156,6 +157,33 @@ export async function loginWithGoogle(profile: { sub: string; email: string; nam
     writeAccounts([...accounts, account])
   } else if (!account.googleSub) {
     account.googleSub = profile.sub
+    writeAccounts(accounts)
+  }
+  publish(account)
+  const current = getSnapshot().profile
+  if (!current.name) saveProfile({ ...current, name: account.name })
+  return null
+}
+
+export async function loginWithSpotify(profile: { id: string; email: string; name: string }): Promise<string | null> {
+  const email = profile.email.trim().toLowerCase()
+  if (!/^[A-Za-z0-9]{2,64}$/.test(profile.id) || !validEmail(email)) return "Spotify no devolvió una cuenta usable."
+  const accounts = readAccounts()
+  let account = accounts.find((item) => item.spotifyId === profile.id || item.email === email)
+  if (!account) {
+    account = {
+      id: crypto.randomUUID(),
+      name: profile.name.trim() || email,
+      email,
+      passwordHash: `spotify:${profile.id}`,
+      spotifyId: profile.id,
+    }
+    const legacy = localStorage.getItem("compas.v1")
+    const workspaceKey = `compas.workspace.${account.id}`
+    if (legacy && !localStorage.getItem(workspaceKey)) localStorage.setItem(workspaceKey, legacy)
+    writeAccounts([...accounts, account])
+  } else if (!account.spotifyId) {
+    account.spotifyId = profile.id
     writeAccounts(accounts)
   }
   publish(account)

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { AttachmentWell } from "@/components/attachment-well"
 import { Eyebrow, Panel, Pending } from "@/components/panel"
 import { Field } from "@/components/field"
 import { useStore } from "@/components/use-store"
@@ -130,37 +131,38 @@ function ProfileForm({ initial }: { initial: Profile }) {
           La foto, la bio, los enlaces y las obras. Cada tema de Spotify se puede escuchar aquí.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-4">
-        {draft.photo ? (
-          <img src={draft.photo} alt="" className="size-24 rounded-full object-cover" />
-        ) : (
-          <span className="grid size-24 place-items-center rounded-full bg-muted font-serif text-3xl">
-            {(draft.name || "C").slice(0, 1).toUpperCase()}
-          </span>
-        )}
-        <label className="inline-flex h-11 cursor-pointer items-center rounded-lg border border-border px-3 text-sm">
-          Subir foto de perfil
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/*"
-            onChange={async (event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ""
-              if (!file) return
-              try {
-                const photo = await compressImage(file)
-                setProfilePhoto(photo)
-                patch({ photo })
-                setPhotoError("")
-              } catch (error) {
-                setPhotoError(error instanceof Error ? error.message : "No pude guardar la foto.")
-              }
-            }}
-          />
-        </label>
-      </div>
-      {photoError ? <p className="text-sm text-destructive">{photoError}</p> : null}
+      <AttachmentWell
+        title="Foto de perfil"
+        hint="Se ve en tu ficha. Una imagen, recortada en el navegador."
+        accept="image/*"
+        empty="JPG, PNG o WebP."
+        error={photoError}
+        onPick={async (file) => {
+          try {
+            const photo = await compressImage(file)
+            setProfilePhoto(photo)
+            patch({ photo })
+            setPhotoError("")
+          } catch (error) {
+            setPhotoError(error instanceof Error ? error.message : "No pude guardar la foto.")
+          }
+        }}
+        items={
+          draft.photo
+            ? [
+                {
+                  id: "avatar",
+                  name: "Foto de perfil",
+                  preview: draft.photo,
+                  onRemove: () => {
+                    setProfilePhoto(null)
+                    patch({ photo: null })
+                  },
+                },
+              ]
+            : []
+        }
+      />
       <form onSubmit={save} className="grid max-w-3xl gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nombre" htmlFor="name">
@@ -222,49 +224,37 @@ function ProfileForm({ initial }: { initial: Profile }) {
         </div>
       </form>
 
-      <Panel className="grid gap-4">
-        <h2 className="font-serif text-2xl">Fotos</h2>
-        <label className="inline-flex h-11 w-fit cursor-pointer items-center rounded-lg border border-border px-3 text-sm">
-          Agregar foto
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/*"
-            onChange={async (event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ""
-              if (!file) return
-              try {
-                const dataUrl = await compressImage(file)
-                const photo = { id: crypto.randomUUID(), name: file.name, mime: "image/jpeg", dataUrl }
-                addProfilePhoto(photo)
-                setDraft((current) => ({ ...current, photos: [photo, ...current.photos].slice(0, 6) }))
-                setPhotoError("")
-              } catch (error) {
-                setPhotoError(error instanceof Error ? error.message : "No pude guardar la foto.")
-              }
-            }}
-          />
-        </label>
-        {draft.photos.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no hay fotos.</p> : null}
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {draft.photos.map((photo) => (
-            <li key={photo.id} className="grid gap-2">
-              <img src={photo.dataUrl} alt={photo.name} className="h-32 w-full rounded-lg object-cover" />
-              <button
-                type="button"
-                className="text-left text-sm text-muted-foreground underline-offset-4 hover:underline"
-                onClick={() => {
-                  removeProfilePhoto(photo.id)
-                  setDraft((current) => ({ ...current, photos: current.photos.filter((item) => item.id !== photo.id) }))
-                }}
-              >
-                Quitar
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <AttachmentWell
+        title="Galería"
+        hint="Hasta seis fotos. Se quedan en este navegador."
+        accept="image/*"
+        empty={draft.photos.length >= 6 ? "Ya llegaste a seis fotos." : "Suelta otra imagen para sumarla."}
+        error={photoError}
+        onPick={async (file) => {
+          if (draft.photos.length >= 6) {
+            setPhotoError("La galería guarda hasta seis fotos.")
+            return
+          }
+          try {
+            const dataUrl = await compressImage(file)
+            const photo = { id: crypto.randomUUID(), name: file.name, mime: "image/jpeg", dataUrl }
+            addProfilePhoto(photo)
+            setDraft((current) => ({ ...current, photos: [photo, ...current.photos].slice(0, 6) }))
+            setPhotoError("")
+          } catch (error) {
+            setPhotoError(error instanceof Error ? error.message : "No pude guardar la foto.")
+          }
+        }}
+        items={draft.photos.map((photo) => ({
+          id: photo.id,
+          name: photo.name,
+          preview: photo.dataUrl,
+          onRemove: () => {
+            removeProfilePhoto(photo.id)
+            setDraft((current) => ({ ...current, photos: current.photos.filter((item) => item.id !== photo.id) }))
+          },
+        }))}
+      />
       <Panel className="grid gap-4">
         <h2 className="font-serif text-2xl">Obras</h2>
         <form onSubmit={addLink} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">

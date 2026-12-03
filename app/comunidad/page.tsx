@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
-import { ForumBoard } from "@/components/forum-board"
+import { ForumFeed } from "@/components/forum-board"
 
 export const metadata: Metadata = { title: "Comunidad" }
 
 export default function Page() {
-  return <ForumBoard />
+  return <ForumFeed />
 }

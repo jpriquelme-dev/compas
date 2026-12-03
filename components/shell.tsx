@@ -2,14 +2,33 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import type { ReactNode } from "react"
-import { CircleHelp, CreditCard, FileText, Flame, Home, LogOut, MessagesSquare, UserRound, Users, Wallet } from "lucide-react"
+import { useSyncExternalStore, type ReactNode } from "react"
+import { CircleHelp, CreditCard, FileText, Flame, Home, LogOut, MessagesSquare, PanelLeft, UserRound, Users, Wallet } from "lucide-react"
 import { LoginScreen } from "@/components/login-screen"
 import { Pending } from "@/components/panel"
 import { useSession } from "@/components/use-session"
 import { useStore } from "@/components/use-store"
 import { logoutAccount } from "@/lib/auth"
 import { cn } from "@/lib/utils"
+
+const NAV_KEY = "compas.nav.open"
+const navListeners = new Set<() => void>()
+
+function readNav(): boolean {
+  const saved = localStorage.getItem(NAV_KEY)
+  if (saved === "1" || saved === "0") return saved === "1"
+  return window.matchMedia("(min-width: 1024px)").matches
+}
+
+function subscribeNav(listener: () => void) {
+  navListeners.add(listener)
+  return () => navListeners.delete(listener)
+}
+
+function writeNav(open: boolean) {
+  localStorage.setItem(NAV_KEY, open ? "1" : "0")
+  for (const listener of navListeners) listener()
+}
 
 const LINKS = [
   { href: "/", label: "Inicio", icon: Home, exact: true },
@@ -27,16 +46,30 @@ export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const session = useSession()
   const { snapshot } = useStore()
+  const open = useSyncExternalStore(subscribeNav, readNav, () => false)
+
+  function toggleNav() {
+    writeNav(!open)
+  }
 
   if (!session.ready) return <Pending label="Abriendo Compás…" />
   if (!session.account) return <LoginScreen />
 
   const accent = snapshot.ready && snapshot.plan === "vip" ? snapshot.accent : ""
+  const deck = pathname === "/descubre" || pathname.startsWith("/descubre/")
 
   return (
     <div className="app-frame min-h-svh" style={accent ? { ["--primary" as string]: accent } : undefined}>
-      <aside className="no-print fixed inset-y-0 left-0 z-20 flex w-16 flex-col items-center overflow-y-auto bg-sidebar py-4">
-        <nav className="flex flex-1 flex-col items-center gap-2" aria-label="Secciones">
+      {open ? (
+        <button type="button" aria-label="Cerrar menú" className="no-print fixed inset-0 z-20 bg-black/50 lg:hidden" onClick={toggleNav} />
+      ) : null}
+      <aside
+        className={cn(
+          "no-print fixed top-16 bottom-0 left-0 z-30 flex w-56 flex-col overflow-y-auto bg-sidebar py-4 transition-transform",
+          open ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
+        <nav className="flex flex-1 flex-col gap-1 px-3" aria-label="Secciones">
           {LINKS.map((link) => {
             const active = link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`)
             const Icon = link.icon
@@ -44,50 +77,62 @@ export function Shell({ children }: { children: ReactNode }) {
               <Link
                 key={link.href}
                 href={link.href}
-                aria-label={link.label}
                 aria-current={active ? "page" : undefined}
-                title={link.label}
+                onClick={() => {
+                  if (window.matchMedia("(max-width: 1023px)").matches) writeNav(false)
+                }}
                 className={cn(
-                  "grid size-10 place-items-center rounded-md text-[#c9d2d9] hover:text-white",
+                  "flex h-11 items-center gap-3 rounded-md px-3 text-[#c9d2d9] hover:text-white",
                   active && "bg-[#242c32] text-white",
                 )}
               >
-                <Icon className="size-[22px]" strokeWidth={1.5} />
+                <Icon className="size-[22px] shrink-0" strokeWidth={1.5} />
+                <span className="text-sm font-bold">{link.label}</span>
               </Link>
             )
           })}
         </nav>
         <button
           type="button"
-          title="Salir"
-          aria-label="Salir"
-          className="grid size-10 place-items-center rounded-md text-[#c9d2d9] hover:text-white"
+          className="mx-3 flex h-11 items-center gap-3 rounded-md px-3 text-[#c9d2d9] hover:text-white"
           onClick={() => logoutAccount()}
         >
           <LogOut className="size-[22px]" strokeWidth={1.5} />
+          <span className="text-sm font-bold">Salir</span>
         </button>
       </aside>
-      <div className="flex min-h-svh flex-col pl-16">
-        <header className="no-print sticky top-0 z-10 flex h-16 items-center justify-center bg-[#191f24] px-4">
-          <Link href="/" className="mark text-4xl leading-none text-white">
+      <div className={cn("flex min-h-svh flex-col", open && "lg:pl-56")}>
+        <header className="no-print sticky top-0 z-40 flex h-16 items-center bg-[#191f24] px-3">
+          <button
+            type="button"
+            aria-label={open ? "Ocultar menú" : "Mostrar menú"}
+            aria-expanded={open}
+            className="grid size-10 place-items-center text-[#c9d2d9] hover:text-white"
+            onClick={toggleNav}
+          >
+            <PanelLeft className="size-[22px]" strokeWidth={1.5} />
+          </button>
+          <Link href="/" className="mark absolute left-1/2 -translate-x-1/2 text-4xl leading-none text-white">
             Compás
           </Link>
           <Link
             href="/perfil"
             aria-label="Perfil"
             title="Perfil"
-            className="absolute right-4 grid size-10 place-items-center text-[#c9d2d9] hover:text-white"
+            className="ml-auto grid size-10 place-items-center text-[#c9d2d9] hover:text-white"
           >
             <UserRound className="size-[22px]" strokeWidth={1.5} />
           </Link>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">{children}</main>
-        <footer className="no-print mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-8 text-sm text-muted-foreground sm:px-6">
-          <p>Tu estudio queda en este navegador, en la cuenta {session.account.email}.</p>
-          <Link href="/roadmap" className="hover:text-white">
-            Hoja de ruta
-          </Link>
-        </footer>
+        <main className={deck ? "flex-1" : "mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6"}>{children}</main>
+        {deck ? null : (
+          <footer className="no-print mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-8 text-sm text-muted-foreground sm:px-6">
+            <p>Tu estudio queda en este navegador, en la cuenta {session.account.email}.</p>
+            <Link href="/roadmap" className="hover:text-white">
+              Hoja de ruta
+            </Link>
+          </footer>
+        )}
       </div>
     </div>
   )

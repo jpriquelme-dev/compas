@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { enterDemo, loginAccount, registerAccount, resetPassword } from "@/lib/auth"
 import { GoogleButton } from "@/components/google-button"
+import { SpotifyButton } from "@/components/spotify-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/field"
@@ -135,7 +136,8 @@ export function LoginScreen() {
               Crear una cuenta
             </button>
           )}
-          <div className="border-t border-border pt-4">
+          <div className="grid gap-3 border-t border-border pt-4">
+            <SpotifyButton onError={setError} />
             <GoogleButton onError={setError} />
           </div>
           <Button type="button" variant="outline" className="h-11" onClick={() => void enterDemo()}>
