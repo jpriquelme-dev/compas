@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { rememberCharge } from "@/lib/charges"
+import { paypalFailure } from "@/lib/paypal"
 import { PLAN_PRICE } from "@/lib/plans"
 import type { PlanId } from "@/lib/types"
 
@@ -86,46 +87,69 @@ export async function POST(request: Request) {
   if (!id || !secret) return Response.json({ error: "PayPal no está conectado en este despliegue." }, { status: 503 })
   const origin = appUrl()
   if (!origin) return Response.json({ error: "Falta la dirección pública de la app para volver del pago." }, { status: 503 })
-  const host = process.env.PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com"
+  const live = "https://api-m.paypal.com"
+  const sandbox = "https://api-m.sandbox.paypal.com"
+  const preferred = process.env.PAYPAL_ENV === "live" ? live : sandbox
+  const other = preferred === live ? sandbox : live
   try {
-    const tokenResponse = await fetch(`${host}/v1/oauth2/token`, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: "grant_type=client_credentials",
-      signal: AbortSignal.timeout(8000),
-      cache: "no-store",
-    })
-    if (!tokenResponse.ok) return Response.json({ error: "PayPal no aceptó las credenciales." }, { status: 502 })
-    const tokenBody = (await tokenResponse.json()) as { access_token?: string }
-    if (!tokenBody.access_token) return Response.json({ error: "PayPal no entregó acceso." }, { status: 502 })
+    const access = await paypalAccess(preferred, id, secret)
+    const host = access ? preferred : other
+    const token = access || (await paypalAccess(other, id, secret))
+    if (!token) return Response.json({ error: "PayPal no aceptó las credenciales." }, { status: 502 })
     const orderResponse = await fetch(`${host}/v2/checkout/orders`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${tokenBody.access_token}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
       body: JSON.stringify({
         intent: "CAPTURE",
-        purchase_units: [{ amount: { currency_code: "CLP", value: String(amount) }, custom_id: plan }],
-        application_context: {
-          return_url: `${origin}/suscripcion/retorno?provider=paypal`,
-          cancel_url: `${origin}/suscripcion`,
-          user_action: "PAY_NOW",
+        purchase_units: [{ amount: { currency_code: "CLP", value: String(amount) }, custom_id: plan, description: plan === "vip" ? "Compás VIP" : "Compás Studio" }],
+        payment_source: {
+          paypal: {
+            experience_context: {
+              brand_name: "Compás",
+              shipping_preference: "NO_SHIPPING",
+              user_action: "PAY_NOW",
+              return_url: `${origin}/suscripcion/retorno?provider=paypal`,
+              cancel_url: `${origin}/suscripcion`,
+            },
+          },
         },
       }),
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
     })
-    if (!orderResponse.ok) return Response.json({ error: "PayPal no abrió el pago." }, { status: 502 })
+    if (!orderResponse.ok) {
+      const failure = (await orderResponse.json().catch(() => null)) as { details?: { issue?: string }[] } | null
+      return Response.json({ error: paypalFailure(failure?.details?.[0]?.issue) }, { status: 502 })
+    }
     const order = (await orderResponse.json()) as { id?: string; links?: { href?: string; rel?: string }[] }
-    const approve = order.links?.find((link) => link.rel === "approve")?.href
+    const approve = order.links?.find((link) => link.rel === "payer-action" || link.rel === "approve")?.href
     if (!order.id || !approve) return Response.json({ error: "PayPal no devolvió el pago." }, { status: 502 })
     const redirect = new URL(approve)
     if (!redirect.hostname.endsWith("paypal.com")) return Response.json({ error: "PayPal devolvió una dirección inesperada." }, { status: 502 })
     const proof = randomBytes(32).toString("base64url")
-    rememberCharge(order.id, plan, amount, proof)
+    rememberCharge(order.id, plan, amount, proof, host)
     return Response.json({ url: redirect.toString(), proof })
   } catch {
     return Response.json({ error: "PayPal no respondió." }, { status: 502 })
   }
+}
+
+async function paypalAccess(host: string, id: string, secret: string): Promise<string | null> {
+  const response = await fetch(`${host}/v1/oauth2/token`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(8000),
+    cache: "no-store",
+  })
+  if (!response.ok) return null
+  const body = (await response.json()) as { access_token?: string }
+  return body.access_token || null
 }

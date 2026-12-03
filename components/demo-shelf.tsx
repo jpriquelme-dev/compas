@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Panel } from "@/components/panel"
+import { Button } from "@/components/ui/button"
 import { useSession } from "@/components/use-session"
 import { useStore } from "@/components/use-store"
 import { deleteDemoFile, putDemoFile, readDemoFile } from "@/lib/demos"
@@ -64,6 +65,8 @@ export function DemoShelf() {
   const { snapshot } = useStore()
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
+  const [picked, setPicked] = useState("")
+  const fileRef = useRef<HTMLInputElement>(null)
   if (!snapshot.ready || !session.account) return null
   const accountId = session.account.id
   const limit = demoSlotLimit(snapshot.plan)
@@ -111,20 +114,25 @@ export function DemoShelf() {
           {hint} Llevas {cap}.
         </p>
       </div>
-      <label className="grid gap-2 text-sm">
-        Subir audio
+      <div className="flex flex-wrap items-center gap-3">
         <input
+          ref={fileRef}
           type="file"
           accept="audio/*"
-          className="text-sm"
+          className="sr-only"
           disabled={pending}
           onChange={(event) => {
             const file = event.target.files?.[0]
             event.target.value = ""
+            setPicked(file?.name ?? "")
             void onFile(file)
           }}
         />
-      </label>
+        <Button type="button" variant="outline" className="h-11 px-4" disabled={pending} onClick={() => fileRef.current?.click()}>
+          Elegir el archivo
+        </Button>
+        <p className="text-sm text-muted-foreground">{picked || "Ningún audio elegido."}</p>
+      </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {snapshot.profile.demos.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no hay demos.</p>

@@ -35,22 +35,25 @@ export function BillingPanel() {
   async function pay(plan: "studio" | "vip", provider: "webpay" | "paypal") {
     setPending(true)
     setNotice("")
-    const response = await fetch("/api/billing/checkout", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ plan, provider }),
-    })
-    const body = (await response.json()) as { url?: string; proof?: string; error?: string }
-    setPending(false)
-    if (body.url && body.proof && safePayUrl(body.url)) {
-      sessionStorage.setItem(PAY_PROOF_KEY, body.proof)
-      const link = document.createElement("a")
-      link.href = body.url
-      link.rel = "noreferrer"
-      link.click()
-      return
+    try {
+      const response = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan, provider }),
+      })
+      const body = (await response.json()) as { url?: string; proof?: string; error?: string }
+      if (body.url && body.proof && safePayUrl(body.url)) {
+        sessionStorage.setItem(PAY_PROOF_KEY, body.proof)
+        window.location.assign(body.url)
+        window.setTimeout(() => setPending(false), 4000)
+        return
+      }
+      setNotice(body.error || "Ese medio de pago no está conectado.")
+      setPending(false)
+    } catch {
+      setNotice("No pude abrir el pago. Revisa la conexión e inténtalo de nuevo.")
+      setPending(false)
     }
-    setNotice(body.error || "Ese medio de pago no está conectado.")
   }
 
   return (
@@ -81,7 +84,7 @@ export function BillingPanel() {
                   Pagar con Webpay
                 </button>
                 <button type="button" className="h-11 rounded-md border border-border text-sm font-bold" disabled={pending} onClick={() => void pay(card.id as "studio" | "vip", "paypal")}>
-                  Pagar con PayPal
+                  Suscribirme con PayPal
                 </button>
                 <button
                   type="button"
@@ -98,7 +101,11 @@ export function BillingPanel() {
           </article>
         ))}
       </div>
-      {notice ? <p className="text-sm">{notice}</p> : null}
+      {notice ? (
+        <p className="text-sm" role="alert">
+          {notice}
+        </p>
+      ) : null}
       {snapshot.plan === "vip" ? (
         <section className="rounded-2xl bg-card p-5">
           <h2 className="text-xl">Color de acento</h2>

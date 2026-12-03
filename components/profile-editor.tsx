@@ -45,8 +45,8 @@ function ProfileForm({ initial }: { initial: Profile }) {
     setDraft((current) => ({ ...current, ...partial }))
   }
 
-  function save(event: React.FormEvent) {
-    event.preventDefault()
+  function save(event?: { preventDefault: () => void }) {
+    event?.preventDefault()
     const next: Profile = {
       ...draft,
       firstName: draft.firstName.trim(),
@@ -143,6 +143,8 @@ function ProfileForm({ initial }: { initial: Profile }) {
       ...current,
       tracks: [track, ...current.tracks.filter((row) => row.spotifyId !== item.id)].slice(0, 3),
     }))
+    setFound((current) => current.filter((row) => row.id !== item.id))
+    setQuery("")
     setSearchNote("")
   }
 
@@ -187,7 +189,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
             : []
         }
       />
-      <form onSubmit={save} className="grid max-w-3xl gap-4">
+      <form id="profile-form" onSubmit={save} className="grid max-w-3xl gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nombre" htmlFor="first-name">
             <Input id="first-name" className="h-11" value={draft.firstName} onChange={(event) => patch({ firstName: event.target.value })} />
@@ -287,12 +289,6 @@ function ProfileForm({ initial }: { initial: Profile }) {
             />
           </Field>
         </div>
-        <div className="flex items-center gap-3">
-          <Button type="submit" className="h-11 px-4">
-            Guardar perfil
-          </Button>
-          {saved ? <p className="text-sm text-muted-foreground">Guardado en este navegador.</p> : null}
-        </div>
       </form>
 
       <AttachmentWell
@@ -387,6 +383,12 @@ function ProfileForm({ initial }: { initial: Profile }) {
         )}
       </Panel>
       <DemoShelf />
+      <div className="flex items-center gap-3">
+        <Button type="button" className="h-11 px-4" onClick={() => save()}>
+          Guardar perfil
+        </Button>
+        {saved ? <p className="text-sm text-muted-foreground">Guardado en este navegador.</p> : null}
+      </div>
       {wipe ? (
         <button type="button" className="w-fit text-sm text-destructive underline-offset-4 hover:underline" onClick={() => deleteCurrentAccount()}>
           Sí, borrar la cuenta, los documentos y los demos de este navegador

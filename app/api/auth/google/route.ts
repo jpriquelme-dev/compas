@@ -44,6 +44,8 @@ export async function POST(request: Request) {
       email?: string
       email_verified?: string | boolean
       name?: string
+      given_name?: string
+      family_name?: string
       sub?: string
     }
     const verified = token.email_verified === true || token.email_verified === "true"
@@ -54,6 +56,8 @@ export async function POST(request: Request) {
       sub: token.sub,
       email: token.email,
       name: token.name || token.email,
+      givenName: token.given_name || "",
+      familyName: token.family_name || "",
     })
   } catch {
     return Response.json({ error: "Google no respondió." }, { status: 502 })

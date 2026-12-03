@@ -3,12 +3,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSyncExternalStore, type ReactNode } from "react"
-import { CircleHelp, CreditCard, FileText, Flame, Home, Link2, LogOut, MessagesSquare, PanelLeft, UserRound, Users, Wallet } from "lucide-react"
+import { CircleHelp, CreditCard, FileText, Flame, Home, Link2, LogOut, MessagesSquare, PanelLeft, Shield, UserRound, Users, Wallet } from "lucide-react"
 import { LoginScreen } from "@/components/login-screen"
 import { ProfileSetup } from "@/components/profile-setup"
 import { Pending } from "@/components/panel"
 import { useSession } from "@/components/use-session"
 import { useStore } from "@/components/use-store"
+import { useOwner } from "@/components/use-owner"
 import { logoutAccount } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
@@ -49,6 +50,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const session = useSession()
   const { snapshot } = useStore()
   const open = useSyncExternalStore(subscribeNav, readNav, () => false)
+  const owner = useOwner()
+  const links = owner ? [...LINKS, { href: "/admin", label: "Administración", icon: Shield, exact: false }] : LINKS
 
   function toggleNav() {
     writeNav(!open)
@@ -73,7 +76,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       >
         <nav className="flex flex-1 flex-col gap-1 px-3" aria-label="Secciones">
-          {LINKS.map((link) => {
+          {links.map((link) => {
             const active = link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`)
             const Icon = link.icon
             return (

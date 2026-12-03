@@ -85,7 +85,7 @@ export function Desk() {
           <p className="mt-1 text-sm text-muted-foreground">{signed} firmados</p>
         </Panel>
         <Panel>
-          <p className="text-sm text-muted-foreground">Temas en tu perfil</p>
+          <p className="text-sm text-muted-foreground">Tracks en tu perfil</p>
           <p className="mt-2 text-3xl font-bold">{snapshot.profile.tracks.length}</p>
         </Panel>
         <Panel>

@@ -68,12 +68,18 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
               headers: { "content-type": "application/json" },
               body: JSON.stringify({ credential: response.credential }),
             })
-            const body = (await check.json()) as { sub?: string; email?: string; name?: string; error?: string }
+            const body = (await check.json()) as { sub?: string; email?: string; name?: string; givenName?: string; familyName?: string; error?: string }
             if (!check.ok || !body.sub || !body.email) {
               onError(body.error || "Google no pudo entrar.")
               return
             }
-            const message = await loginWithGoogle({ sub: body.sub, email: body.email, name: body.name || body.email })
+            const message = await loginWithGoogle({
+              sub: body.sub,
+              email: body.email,
+              name: body.name || body.email,
+              givenName: body.givenName || "",
+              familyName: body.familyName || "",
+            })
             if (message) onError(message)
           } catch {
             onError("No pude cerrar el ingreso con Google.")

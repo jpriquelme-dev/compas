@@ -57,7 +57,7 @@ function SetupForm({ initial, email }: { initial: Profile; email: string }) {
   }
 
   return (
-    <div className="mx-auto grid min-h-svh max-w-5xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_20rem]">
+    <div className="mx-auto grid min-h-svh max-w-5xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <form onSubmit={submit} className="grid content-start gap-4">
         <p className="mark text-5xl leading-none text-white">Compás</p>
         <h1 className="text-3xl">Completa tu perfil.</h1>
@@ -67,14 +67,14 @@ function SetupForm({ initial, email }: { initial: Profile; email: string }) {
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nombre" htmlFor="setup-first">
-            <Input id="setup-first" className="h-11" value={draft.firstName} onChange={(event) => patch({ firstName: event.target.value })} />
+            <Input id="setup-first" className="h-11 w-full px-3" autoComplete="given-name" value={draft.firstName} onChange={(event) => patch({ firstName: event.target.value })} />
           </Field>
           <Field label="Apellido" htmlFor="setup-last">
-            <Input id="setup-last" className="h-11" value={draft.lastName} onChange={(event) => patch({ lastName: event.target.value })} />
+            <Input id="setup-last" className="h-11 w-full px-3" autoComplete="family-name" value={draft.lastName} onChange={(event) => patch({ lastName: event.target.value })} />
           </Field>
         </div>
         <Field label="Alias / nombre artístico" htmlFor="setup-alias">
-          <Input id="setup-alias" className="h-11" value={draft.alias} onChange={(event) => patch({ alias: event.target.value })} />
+          <Input id="setup-alias" className="h-11 w-full px-3" value={draft.alias} onChange={(event) => patch({ alias: event.target.value })} />
         </Field>
         <div className="grid gap-2">
           <p className="text-sm font-medium">Categoría</p>

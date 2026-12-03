@@ -168,7 +168,7 @@ export async function resetPassword(email: string, password: string, passwordAga
   return null
 }
 
-export async function loginWithGoogle(profile: { sub: string; email: string; name: string }): Promise<string | null> {
+export async function loginWithGoogle(profile: { sub: string; email: string; name: string; givenName?: string; familyName?: string }): Promise<string | null> {
   const email = profile.email.trim().toLowerCase()
   if (!validEmail(email) || profile.sub.length < 4) return "Google no devolvió una cuenta usable."
   const accounts = readAccounts()
@@ -191,19 +191,29 @@ export async function loginWithGoogle(profile: { sub: string; email: string; nam
     writeAccounts(accounts)
   }
   publish(account)
-  if (account.needsProfile) seedExternalName(profile.name)
+  if (account.needsProfile) seedExternalName(profile.name, profile.givenName, profile.familyName)
   return null
 }
 
-function seedExternalName(value: string) {
+function fuller(primary: string, fallback: string): string {
+  const first = primary.trim()
+  const second = fallback.trim()
+  if (!first) return second
+  if (!second) return first
+  return first.length >= second.length ? first : second
+}
+
+function seedExternalName(value: string, givenName = "", familyName = "") {
   const current = getSnapshot().profile
-  if (current.onboarded || current.firstName) return
+  if (current.onboarded) return
   const parts = splitPersonName(value)
+  const firstName = givenName.trim() || fuller(parts.firstName, current.firstName)
+  const lastName = familyName.trim() || fuller(parts.lastName, current.lastName)
   saveProfile({
     ...current,
-    firstName: parts.firstName,
-    lastName: parts.lastName,
-    name: value.trim(),
+    firstName,
+    lastName,
+    name: `${firstName} ${lastName}`.trim() || value.trim(),
     onboarded: false,
   })
 }
