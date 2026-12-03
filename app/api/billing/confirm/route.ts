@@ -1,5 +1,5 @@
-import { chargePaypalHost, dropCharge, ownsCharge, peekCharge } from "@/lib/charges"
-import { PLAN_PRICE } from "@/lib/plans"
+import { chargeCurrency, chargePaypalHost, dropCharge, ownsCharge, peekCharge } from "@/lib/charges"
+import { PLAN_PRICE, PLAN_USD } from "@/lib/plans"
 
 const hits = new Map<string, { n: number; t: number }>()
 
@@ -88,7 +88,10 @@ export async function POST(request: Request) {
     }
     const paid = Number(body.purchase_units?.[0]?.payments?.captures?.[0]?.amount?.value || 0)
     const custom = body.purchase_units?.[0]?.custom_id
-    if (body.status !== "COMPLETED" || paid !== charge.amount || custom !== charge.plan || paid !== PLAN_PRICE[charge.plan]) {
+    const currency = chargeCurrency(token)
+    const expected = currency === "USD" ? PLAN_USD[charge.plan] : PLAN_PRICE[charge.plan]
+    const paidOk = currency === "USD" ? Math.abs(paid - expected) < 0.001 : paid === expected
+    if (body.status !== "COMPLETED" || !paidOk || custom !== charge.plan || paidOk && expected !== charge.amount) {
       return Response.json({ error: "PayPal no confirmó ese plan." }, { status: 402 })
     }
     dropCharge(token)

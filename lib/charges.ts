@@ -5,6 +5,7 @@ type Charge = {
   amount: number
   proofHash: string
   paypalHost?: string
+  currency: "CLP" | "USD"
 }
 
 const pending = new Map<string, Charge>()
@@ -13,8 +14,19 @@ function hashProof(proof: string): string {
   return createHash("sha256").update(proof).digest("hex")
 }
 
-export function rememberCharge(token: string, plan: "studio" | "vip", amount: number, proof: string, paypalHost?: string) {
-  pending.set(token, { plan, amount, proofHash: hashProof(proof), paypalHost })
+export function rememberCharge(
+  token: string,
+  plan: "studio" | "vip",
+  amount: number,
+  proof: string,
+  paypalHost?: string,
+  currency: "CLP" | "USD" = "CLP",
+) {
+  pending.set(token, { plan, amount, proofHash: hashProof(proof), paypalHost, currency })
+}
+
+export function chargeCurrency(token: string): "CLP" | "USD" {
+  return pending.get(token)?.currency === "USD" ? "USD" : "CLP"
 }
 
 export function chargePaypalHost(token: string): string | null {

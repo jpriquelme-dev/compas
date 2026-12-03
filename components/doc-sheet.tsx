@@ -1,6 +1,6 @@
 "use client"
 
-import { use, useState } from "react"
+import { use, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -9,10 +9,13 @@ import { AttachmentWell } from "@/components/attachment-well"
 import { Panel, Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
 import { docKindLabel, isSigned, modeLabel } from "@/lib/docs"
-import { formatCLP, formatDay, formatMoney, formatWhen } from "@/lib/format"
+import { formatCLP, formatDay, formatMoney, formatObra } from "@/lib/format"
 import { compressImage } from "@/lib/images"
 import { addDocFile, deleteDoc, removeDocFile, signAcuerdo, signReceipt, signSplitParty } from "@/lib/store"
 import { ShareBar } from "@/components/share-bar"
+import { SignMail } from "@/components/sign-mail"
+import { useSession } from "@/components/use-session"
+import { documentText } from "@/lib/share"
 
 function Paper({ children }: { children: React.ReactNode }) {
   return (
@@ -27,7 +30,7 @@ function Signed({ name, at }: { name: string; at: string }) {
   return (
     <div>
       <p className="font-script text-4xl leading-none">{name}</p>
-      <p className="text-xs">{formatWhen(at)}</p>
+      <p className="text-xs">{formatObra(at)}</p>
     </div>
   )
 }
@@ -68,11 +71,29 @@ function SignRow({
 export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
+  const session = useSession()
   const { snapshot } = useStore()
   const [confirming, setConfirming] = useState(false)
   const [fileError, setFileError] = useState("")
+  const doc = snapshot.ready ? snapshot.documents.find((item) => item.id === id) : undefined
+  useEffect(() => {
+    if (!doc || doc.kind !== "split") return
+    let live = true
+    void fetch(`/api/sign?doc=${encodeURIComponent(doc.id)}`)
+      .then(async (response) => {
+        if (!response.ok || !live) return
+        const body = (await response.json()) as { signatures?: { email: string; signedName: string; signedAt: string }[] }
+        for (const row of body.signatures ?? []) {
+          const party = doc.parties.find((item) => item.email.trim().toLowerCase() === row.email && !item.signedName)
+          if (party && row.signedName && row.signedAt) signSplitParty(doc.id, party.id, row.signedName, row.signedAt)
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [doc])
   if (!snapshot.ready) return <Pending label="Abriendo el documento…" />
-  const doc = snapshot.documents.find((item) => item.id === id)
   if (!doc) {
     return (
       <Panel>
@@ -123,7 +144,7 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-2 text-sm">Reparto de la obra</p>
           <p className="mt-6 text-lg">{doc.song}</p>
           {doc.aka ? <p className="text-sm">AKA {doc.aka}</p> : null}
-          <p className="text-sm">{doc.sheetDate ? formatDay(doc.sheetDate) : `Creado el ${formatWhen(doc.createdAt)}`}</p>
+          <p className="text-sm">{doc.sheetDate ? formatDay(doc.sheetDate) : formatObra(doc.createdAt)}</p>
           <div className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[32rem] text-left text-sm">
               <thead>
@@ -327,6 +348,22 @@ export function DocRoom({ params }: { params: Promise<{ id: string }> }) {
             onSign={(name) => signReceipt(doc.id, name, stamp)}
           />
         ) : null}
+        {doc.kind === "split"
+          ? doc.parties
+              .filter((party) => party.email && !party.signedName)
+              .map((party) => (
+                <SignMail
+                  key={party.id}
+                  docId={doc.id}
+                  title={doc.song}
+                  body={documentText(doc)}
+                  signerName={party.name}
+                  signerEmail={party.email}
+                  role={party.role}
+                  ownerEmail={session.account?.email || ""}
+                />
+              ))
+          : null}
       </section>
     </div>
   )

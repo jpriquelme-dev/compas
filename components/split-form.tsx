@@ -11,6 +11,7 @@ import { useStore } from "@/components/use-store"
 import { PARTY_ROLES, equalSplit, sumPercent, validateSplit } from "@/lib/docs"
 import { parsePercent } from "@/lib/format"
 import { legalName } from "@/lib/identity"
+import { pushNotice } from "@/lib/notices"
 import { upsertDoc } from "@/lib/store"
 import type { SplitParty } from "@/lib/types"
 
@@ -89,6 +90,28 @@ export function SplitForm() {
       setErrors([blocked])
       return
     }
+    const saved = parties.map((party) => ({
+      name: party.name.trim(),
+      email: party.email.trim(),
+      role: party.role,
+    }))
+    void fetch("/api/mail/obra", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        song: song.trim(),
+        date: sheetDate,
+        docId: id,
+        ownerEmail: session.account?.email || "",
+        people: saved,
+      }),
+    })
+      .then(async (response) => {
+        if (!response.ok) return
+        const payload = (await response.json()) as { notices?: { title: string; body: string; href: string }[] }
+        for (const notice of payload.notices ?? []) pushNotice(notice)
+      })
+      .catch(() => undefined)
     router.push(`/documentos/${id}`)
   }
 

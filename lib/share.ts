@@ -6,7 +6,7 @@ import type { Doc } from "@/lib/types"
 export function documentLines(doc: Doc): string[] {
   const lines = ["Compás", docKindLabel(doc.kind), ""]
   if (doc.kind === "split") {
-    lines.push(doc.song, `Creado el ${formatWhen(doc.createdAt)}`, "")
+    lines.push(doc.song, doc.sheetDate ? formatDay(doc.sheetDate) : `Creado el ${formatWhen(doc.createdAt)}`, "")
     for (const party of doc.parties) {
       const signature = party.signedName ? ` · Firmado por ${party.signedName}` : ""
       lines.push(`${withAlias(party.name, party.alias || "")} · ${party.role} · ${party.percent}%${signature}`)

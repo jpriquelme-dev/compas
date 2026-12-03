@@ -18,14 +18,22 @@ export function formatCLP(value: number): string {
 }
 
 export function formatDay(ymd: string): string {
-  const [y, m, d] = ymd.split("-").map(Number)
-  if (!y || !m || !d) return ymd
-  return new Intl.DateTimeFormat("es-CL", {
-    day: "numeric",
-    month: "long",
+  const [y, m, d] = ymd.slice(0, 10).split("-")
+  if (!y || !m || !d || y.length !== 4) return ymd
+  return `${d.padStart(2, "0")} ${m.padStart(2, "0")} ${y}`
+}
+
+export function formatObra(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDay(value)
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return /^\d{4}-\d{2}-\d{2}/.test(value) ? formatDay(value.slice(0, 10)) : value
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Santiago",
     year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(y, m - 1, d)))
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date)
+  return formatDay(parts)
 }
 
 export function formatWhen(iso: string): string {

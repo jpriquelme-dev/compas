@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { rememberCharge } from "@/lib/charges"
 import { paypalFailure } from "@/lib/paypal"
-import { PLAN_PRICE } from "@/lib/plans"
+import { planCharge, PLAN_PRICE } from "@/lib/plans"
 import type { PlanId } from "@/lib/types"
 
 const hits = new Map<string, { n: number; t: number }>()
@@ -35,17 +35,20 @@ export async function POST(request: Request) {
 
   let plan: PlanId = "free"
   let provider = ""
+  let currency: "CLP" | "USD" = "CLP"
   try {
-    const body = (await request.json()) as { plan?: PlanId; provider?: string }
+    const body = (await request.json()) as { plan?: PlanId; provider?: string; currency?: string }
     plan = body.plan === "vip" || body.plan === "studio" ? body.plan : "free"
     provider = body.provider || ""
+    currency = body.currency === "USD" ? "USD" : "CLP"
   } catch {
     return Response.json({ error: "No pude leer el pedido." }, { status: 400 })
   }
   if (plan === "free" || (provider !== "webpay" && provider !== "paypal")) {
     return Response.json({ error: "Elige Studio o VIP, y Webpay o PayPal." }, { status: 400 })
   }
-  const amount = PLAN_PRICE[plan]
+  const priced = planCharge(plan, provider === "paypal" ? currency : "CLP")
+  const amount = provider === "webpay" ? PLAN_PRICE[plan] : priced.amount
 
   if (provider === "webpay") {
     const commerce = process.env.WEBPAY_COMMERCE_CODE
@@ -105,7 +108,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         intent: "CAPTURE",
-        purchase_units: [{ amount: { currency_code: "CLP", value: String(amount) }, custom_id: plan, description: plan === "vip" ? "Compás VIP" : "Compás Studio" }],
+        purchase_units: [{ amount: { currency_code: priced.currency, value: priced.paypalValue }, custom_id: plan, description: plan === "vip" ? "Compás VIP" : "Compás Studio" }],
         payment_source: {
           paypal: {
             experience_context: {
@@ -131,7 +134,7 @@ export async function POST(request: Request) {
     const redirect = new URL(approve)
     if (!redirect.hostname.endsWith("paypal.com")) return Response.json({ error: "PayPal devolvió una dirección inesperada." }, { status: 502 })
     const proof = randomBytes(32).toString("base64url")
-    rememberCharge(order.id, plan, amount, proof, host)
+    rememberCharge(order.id, plan, priced.amount, proof, host, priced.currency)
     return Response.json({ url: redirect.toString(), proof })
   } catch {
     return Response.json({ error: "PayPal no respondió." }, { status: 502 })

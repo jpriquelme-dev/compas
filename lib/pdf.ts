@@ -1,4 +1,4 @@
-import { formatDay, formatMoney, formatCLP } from "@/lib/format"
+import { formatDay, formatMoney, formatCLP, formatObra } from "@/lib/format"
 import { modeLabel } from "@/lib/docs"
 import { withAlias } from "@/lib/identity"
 import type { AcuerdoDoc, ReceiptDoc, SplitDoc } from "@/lib/types"
@@ -206,8 +206,8 @@ export function buildDrawnPdf(pages: Draw[][]): Uint8Array {
   objects.push("<< /Type /Catalog /Pages 2 0 R >>")
   const pageIds = pages.map((_, index) => 5 + index * 2)
   objects.push(`<< /Type /Pages /Count ${pages.length} /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] >>`)
-  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
-  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>")
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>")
   pages.forEach((page, index) => {
     const contentId = pageIds[index] + 1
     const stream = streamOf(page)
@@ -235,140 +235,125 @@ function text(x: number, y: number, size: number, value: string, bold = false, a
 
 export function splitSheetPages(doc: SplitDoc): Draw[][] {
   const draws: Draw[] = []
-  draws.push(text(306, 748, 20, "Splitsheet", true, "center"))
-  draws.push(text(390, 714, 10, "Fecha", true))
-  draws.push({ op: "line", x1: 430, y1: 712, x2: 560, y2: 712 })
-  draws.push(text(434, 716, 10, doc.sheetDate ? formatDay(doc.sheetDate) : ""))
-  draws.push(text(48, 680, 10, "Obra", true))
-  draws.push({ op: "line", x1: 88, y1: 678, x2: 560, y2: 678 })
-  draws.push(text(94, 682, 11, doc.song))
-  draws.push(text(48, 652, 10, "AKA", true))
-  draws.push({ op: "line", x1: 88, y1: 650, x2: 560, y2: 650 })
-  draws.push(text(94, 654, 11, doc.aka || ""))
-
-  const top = 600
-  const cols = [48, 230, 340, 470, 564]
-  const headerH = 34
-  const rowH = 46
-  const rows = Math.max(doc.parties.length, 5)
+  draws.push(text(306, 752, 9, "COMPAS", false, "center"))
+  draws.push(text(306, 722, 26, "Splitsheet", true, "center"))
+  draws.push(text(306, 702, 11, "Reparto de la obra", false, "center"))
+  draws.push(text(48, 668, 16, doc.song, true))
+  let y = 648
+  if (doc.aka) {
+    draws.push(text(48, y, 11, `AKA ${doc.aka}`))
+    y -= 16
+  }
+  if (doc.sheetDate) {
+    draws.push(text(48, y, 11, formatDay(doc.sheetDate)))
+    y -= 16
+  }
+  y -= 12
+  const cols = [48, 210, 330, 470, 564]
+  const headerH = 22
+  const rowH = 36
+  const top = y
+  const rows = Math.max(doc.parties.length, 1)
   const tableBottom = top - headerH - rows * rowH
   draws.push({ op: "rect", x: 48, y: tableBottom, w: 516, h: top - tableBottom })
-  for (const x of [230, 340, 470]) draws.push({ op: "line", x1: x, y1: top, x2: x, y2: tableBottom })
+  for (const x of [210, 330, 470]) draws.push({ op: "line", x1: x, y1: top, x2: x, y2: tableBottom })
   draws.push({ op: "line", x1: 48, y1: top - headerH, x2: 564, y2: top - headerH })
-  const headers = [
-    ["Autor", "Nombre y contacto"],
-    ["Afiliación", "SCD, ASCAP, BMI"],
-    ["Editorial", "Nombre y contacto"],
-    ["Participación", "%"],
-  ]
-  headers.forEach((pair, index) => {
-    draws.push(text(cols[index] + 6, top - 14, 8, pair[0], true))
-    draws.push(text(cols[index] + 6, top - 26, 7, pair[1]))
+  ;["Autor", "Afiliación", "Editorial", "%"].forEach((label, index) => {
+    draws.push(text(cols[index] + 6, top - 15, 9, label, true))
   })
-  for (let index = 0; index < rows; index += 1) {
-    const y = top - headerH - index * rowH
-    if (index < rows - 1) draws.push({ op: "line", x1: 48, y1: y - rowH, x2: 564, y2: y - rowH })
-    const party = doc.parties[index]
-    if (!party) continue
-    draws.push(text(cols[0] + 6, y - 14, 9, party.name, true))
-    draws.push(text(cols[0] + 6, y - 26, 8, party.alias || party.role || ""))
-    draws.push(text(cols[0] + 6, y - 38, 7, party.email || ""))
-    draws.push(text(cols[1] + 6, y - 18, 8, party.affiliation || party.role))
-    draws.push(text(cols[2] + 6, y - 14, 8, party.publisher))
-    draws.push(text(cols[3] + 16, y - 18, 12, String(party.percent), true))
-  }
-  let y = tableBottom - 28
-  draws.push(text(306, y, 9, "Las partes confirman que el reparto de arriba es el correcto.", false, "center"))
-  y -= 34
-  const slots = Math.max(doc.parties.length, 4)
-  for (let index = 0; index < slots && y > 64; index += 1) {
-    const party = doc.parties[index]
+  doc.parties.forEach((party, index) => {
+    const rowTop = top - headerH - index * rowH
+    if (index < rows - 1) draws.push({ op: "line", x1: 48, y1: rowTop - rowH, x2: 564, y2: rowTop - rowH })
+    draws.push(text(cols[0] + 6, rowTop - 14, 10, party.name, true))
+    draws.push(text(cols[0] + 6, rowTop - 26, 8, party.alias ? `Nombre artístico: ${party.alias}` : party.role || ""))
+    draws.push(text(cols[1] + 6, rowTop - 16, 9, party.affiliation || "—"))
+    draws.push(text(cols[2] + 6, rowTop - 16, 9, party.publisher || "—"))
+    draws.push(text(cols[3] + 14, rowTop - 16, 11, String(party.percent), true))
+  })
+  y = tableBottom - 36
+  for (const party of doc.parties) {
+    if (y < 72) break
+    draws.push(text(48, y + 28, 8, (party.role || "Parte").toUpperCase()))
+    if (party.signedName) draws.push(text(48, y + 10, 14, party.signedName))
     draws.push({ op: "line", x1: 48, y1: y, x2: 280, y2: y })
-    draws.push({ op: "line", x1: 340, y1: y, x2: 520, y2: y })
-    draws.push(text(48, y - 12, 8, "Firma"))
-    draws.push(text(340, y - 12, 8, "Fecha"))
-    if (party?.signedName) draws.push(text(48, y + 4, 11, party.signedName))
-    if (party?.signedAt) draws.push(text(340, y + 4, 10, formatDay(party.signedAt.slice(0, 10))))
-    y -= 38
+    draws.push(text(48, y - 14, 9, party.signedName ? `Firma de ${party.name}` : `Firma de ${party.name}`))
+    if (party.signedAt) draws.push(text(300, y + 4, 10, formatObra(party.signedAt)))
+    y -= 52
   }
   return [draws]
 }
 
 export function receiptPages(doc: ReceiptDoc): Draw[][] {
   const draws: Draw[] = []
-  draws.push(text(306, 730, 11, "Compás", false, "center"))
-  draws.push(text(306, 700, 22, "Comprobante de pago", true, "center"))
-  draws.push(text(48, 660, 11, doc.number, true))
-  draws.push(text(360, 660, 11, `Fecha  ${formatDay(doc.date)}`))
-  draws.push({ op: "rect", x: 48, y: 560, w: 516, h: 72 })
-  draws.push(text(64, 604, 10, "Monto", true))
-  draws.push(text(64, 578, 22, formatMoney(doc.amount, doc.currency), true))
+  draws.push(text(306, 752, 9, "COMPAS", false, "center"))
+  draws.push(text(306, 720, 26, "Comprobante de pago", true, "center"))
+  draws.push(text(48, 680, 12, doc.number, true))
   const rows: [string, string][] = [
-    ["Quien paga", withAlias(doc.payer, doc.payerAlias || "")],
-    ["Quien recibe", withAlias(doc.receiver, doc.receiverAlias || "")],
-    ["Concepto", doc.concept],
-    ["Medio", doc.method],
-    ["Moneda", doc.currency || "CLP"],
+    ["QUIEN PAGA", withAlias(doc.payer, doc.payerAlias || "")],
+    ["QUIEN RECIBE", withAlias(doc.receiver, doc.receiverAlias || "")],
+    ["MONTO", formatMoney(doc.amount, doc.currency)],
+    ["CONCEPTO", doc.concept],
+    ["MEDIO", `${doc.method} · ${doc.currency || "CLP"}`],
+    ["FECHA", formatDay(doc.date)],
   ]
+  draws.push({ op: "rect", x: 48, y: 300, w: 516, h: 360 })
   rows.forEach((row, index) => {
-    const y = 520 - index * 36
-    draws.push(text(48, y, 9, row[0], true))
-    draws.push({ op: "line", x1: 150, y1: y - 2, x2: 560, y2: y - 2 })
-    draws.push(text(156, y, 11, row[1]))
+    const y = 630 - index * 48
+    draws.push(text(64, y, 8, row[0], true))
+    draws.push(text(64, y - 18, index === 2 ? 16 : 12, row[1], index === 2))
   })
-  draws.push({ op: "line", x1: 48, y1: 250, x2: 280, y2: 250 })
-  draws.push(text(48, 236, 8, "Firma de quien recibe"))
-  if (doc.signedName) draws.push(text(48, 256, 14, doc.signedName))
-  if (doc.signedAt) draws.push(text(48, 220, 9, formatDay(doc.signedAt.slice(0, 10))))
+  draws.push(text(64, 250, 8, "RECIBÍ EL PAGO"))
+  if (doc.signedName) draws.push(text(64, 228, 16, doc.signedName))
+  draws.push({ op: "line", x1: 64, y1: 210, x2: 280, y2: 210 })
+  draws.push(text(64, 196, 9, `Firma de ${doc.receiver}`))
+  if (doc.signedAt) draws.push(text(300, 214, 10, formatObra(doc.signedAt)))
   return [draws]
 }
 
 export function acuerdoPages(doc: AcuerdoDoc): Draw[][] {
   const draws: Draw[] = []
-  draws.push(text(306, 748, 11, "Compás", false, "center"))
-  draws.push(text(306, 718, 20, "Acuerdo de trabajo", true, "center"))
-  draws.push({ op: "line", x1: 48, y1: 704, x2: 564, y2: 704 })
-  draws.push(text(48, 678, 14, doc.title, true))
-  draws.push(text(48, 650, 9, "Quien encarga", true))
-  draws.push(text(160, 650, 11, withAlias(doc.client, doc.clientAlias || "")))
-  draws.push(text(48, 628, 9, "Quien realiza", true))
-  draws.push(text(160, 628, 11, withAlias(doc.worker, doc.workerAlias || "")))
-  draws.push(text(48, 600, 9, "Modalidad", true))
-  draws.push(text(160, 600, 11, modeLabel(doc.mode)))
-  let y = 572
+  draws.push(text(306, 752, 9, "COMPAS", false, "center"))
+  draws.push(text(306, 720, 26, "Acuerdo de trabajo", true, "center"))
+  draws.push(text(48, 680, 16, doc.title, true))
+  draws.push(text(48, 656, 11, `${withAlias(doc.client, doc.clientAlias || "")} encarga el trabajo. ${withAlias(doc.worker, doc.workerAlias || "")} lo realiza.`))
+  draws.push(text(48, 636, 11, `Modalidad: ${modeLabel(doc.mode)}.`))
+  let y = 616
   if (doc.mode !== "porcentaje") {
-    draws.push(text(48, y, 9, "Tarifa fija", true))
-    draws.push(text(160, y, 11, formatCLP(doc.fee)))
-    y -= 22
+    draws.push(text(48, y, 11, `Tarifa fija: ${formatCLP(doc.fee)}.`))
+    y -= 16
   }
   if (doc.mode !== "fee") {
-    draws.push(text(48, y, 9, "Porcentaje", true))
-    draws.push(text(160, y, 11, `${doc.percent}% de ${doc.percentOf}`))
-    y -= 22
+    draws.push(text(48, y, 11, `Porcentaje: ${doc.percent}% de ${doc.percentOf}.`))
+    y -= 16
   }
-  y -= 8
-  draws.push(text(48, y, 11, "Alcance", true))
+  y -= 10
+  draws.push(text(48, y, 14, "Alcance", true))
   y -= 16
-  for (const line of wrap(doc.scope).slice(0, 8)) {
-    draws.push(text(48, y, 10, line))
+  for (const line of wrap(doc.scope, 86).slice(0, 6)) {
+    draws.push(text(48, y, 11, line))
     y -= 14
   }
   y -= 8
-  draws.push(text(48, y, 11, "Entrega", true))
+  draws.push(text(48, y, 14, "Entrega", true))
   y -= 16
-  for (const line of wrap(doc.deliverables).slice(0, 6)) {
-    draws.push(text(48, y, 10, line))
+  for (const line of wrap(doc.deliverables, 86).slice(0, 5)) {
+    draws.push(text(48, y, 11, line))
     y -= 14
   }
   y -= 8
-  draws.push(text(48, y, 10, `Fecha de entrega  ${formatDay(doc.due)}`))
-  const sign = Math.min(y - 48, 180)
+  draws.push(text(48, y, 11, `Fecha de entrega: ${formatDay(doc.due)}.`))
+  const sign = Math.max(96, Math.min(y - 56, 200))
+  draws.push({ op: "rect", x: 48, y: sign - 36, w: 516, h: 8 })
+  draws.push(text(48, sign + 28, 8, "QUIEN ENCARGA"))
+  draws.push(text(320, sign + 28, 8, "QUIEN HACE EL TRABAJO"))
+  if (doc.clientSignedName) draws.push(text(48, sign + 8, 14, doc.clientSignedName))
+  if (doc.workerSignedName) draws.push(text(320, sign + 8, 14, doc.workerSignedName))
   draws.push({ op: "line", x1: 48, y1: sign, x2: 250, y2: sign })
   draws.push({ op: "line", x1: 320, y1: sign, x2: 522, y2: sign })
-  draws.push(text(48, sign - 14, 8, "Firma de quien encarga"))
-  draws.push(text(320, sign - 14, 8, "Firma de quien realiza"))
-  if (doc.clientSignedName) draws.push(text(48, sign + 6, 12, doc.clientSignedName))
-  if (doc.workerSignedName) draws.push(text(320, sign + 6, 12, doc.workerSignedName))
+  draws.push(text(48, sign - 14, 9, `Firma de ${doc.client}`))
+  draws.push(text(320, sign - 14, 9, `Firma de ${doc.worker}`))
+  if (doc.clientSignedAt) draws.push(text(48, sign - 28, 9, formatObra(doc.clientSignedAt)))
+  if (doc.workerSignedAt) draws.push(text(320, sign - 28, 9, formatObra(doc.workerSignedAt)))
   return [draws]
 }
 

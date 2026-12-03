@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSyncExternalStore, type ReactNode } from "react"
-import { CircleHelp, CreditCard, FileText, Flame, Home, Link2, LogOut, MessagesSquare, PanelLeft, Shield, UserRound, Users, Wallet } from "lucide-react"
+import { Bell, CircleHelp, CreditCard, FileText, Flame, Home, Link2, LogOut, MessagesSquare, PanelLeft, Shield, UserRound, Users, Wallet } from "lucide-react"
 import { LoginScreen } from "@/components/login-screen"
 import { ProfileSetup } from "@/components/profile-setup"
 import { Pending } from "@/components/panel"
@@ -11,6 +11,7 @@ import { useSession } from "@/components/use-session"
 import { useStore } from "@/components/use-store"
 import { useOwner } from "@/components/use-owner"
 import { logoutAccount } from "@/lib/auth"
+import { getNotices, getServerNotices, subscribeNotices } from "@/lib/notices"
 import { cn } from "@/lib/utils"
 
 const NAV_KEY = "compas.nav.open"
@@ -57,9 +58,15 @@ export function Shell({ children }: { children: ReactNode }) {
     writeNav(!open)
   }
 
+  const signing = pathname.startsWith("/firmar")
+  const notices = useSyncExternalStore(subscribeNotices, getNotices, getServerNotices)
+  const unread = notices.filter((notice) => !notice.read).length
   if (!session.ready) return <Pending label="Abriendo Compás…" />
+  if (signing && !session.account) {
+    return <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
+  }
   if (!session.account) return <LoginScreen />
-  if (session.account.needsProfile) return <ProfileSetup />
+  if (session.account.needsProfile && !signing) return <ProfileSetup />
 
   const accent = snapshot.ready && snapshot.plan === "vip" ? snapshot.accent : ""
   const deck = pathname === "/descubre" || pathname.startsWith("/descubre/")
@@ -121,10 +128,23 @@ export function Shell({ children }: { children: ReactNode }) {
             Compás
           </Link>
           <Link
+            href="/avisos"
+            aria-label={unread ? `${unread} avisos` : "Avisos"}
+            title="Avisos"
+            className="relative ml-auto grid size-10 place-items-center text-[#c9d2d9] hover:text-white"
+          >
+            <Bell className="size-[22px]" strokeWidth={1.5} />
+            {unread ? (
+              <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                {unread}
+              </span>
+            ) : null}
+          </Link>
+          <Link
             href="/perfil"
             aria-label="Perfil"
             title="Perfil"
-            className="ml-auto grid size-10 place-items-center text-[#c9d2d9] hover:text-white"
+            className="grid size-10 place-items-center text-[#c9d2d9] hover:text-white"
           >
             <UserRound className="size-[22px]" strokeWidth={1.5} />
           </Link>

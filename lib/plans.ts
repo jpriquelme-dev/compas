@@ -6,6 +6,20 @@ export const PLAN_PRICE: Record<PlanId, number> = {
   vip: 9990,
 }
 
+export const PLAN_USD: Record<"studio" | "vip", number> = {
+  studio: 5,
+  vip: 10,
+}
+
+export function planCharge(plan: "studio" | "vip", currency: "CLP" | "USD") {
+  if (currency === "USD") {
+    const amount = PLAN_USD[plan]
+    return { currency, amount, paypalValue: amount.toFixed(2) }
+  }
+  const amount = PLAN_PRICE[plan]
+  return { currency: "CLP" as const, amount, paypalValue: String(amount) }
+}
+
 export const ACCENTS = ["#5cb89c", "#4abed1", "#e0b15a", "#e07a9a", "#c9d2d9"] as const
 
 const DOC_LIMIT: Record<PlanId, number> = { free: 2, studio: Number.POSITIVE_INFINITY, vip: Number.POSITIVE_INFINITY }

@@ -103,6 +103,8 @@ test("el splitsheet y el comprobante salen como formulario", () => {
   const sheet = new TextDecoder().decode(buildDrawnPdf(splitSheetPages(split as Extract<Doc, { kind: "split" }>)))
   assert.match(sheet, /%PDF-1.4/)
   assert.match(sheet, /Splitsheet/)
+  assert.match(sheet, /Reparto de la obra/)
+  assert.match(sheet, /02 12 2026/)
   assert.match(sheet, / re S/)
   assert.match(sheet, /Marea/)
   const named = {
