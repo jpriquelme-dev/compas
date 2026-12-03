@@ -5,23 +5,45 @@ export const SPOTIFY_VERIFIER = "compas_spotify_verifier"
 export const SPOTIFY_PROFILE = "compas_spotify_profile"
 export const SPOTIFY_ERROR = "compas_spotify_error"
 
+const PUBLIC_APP = "https://compas.apps.grok.bot"
+
 export function allowedOrigin(proto: string, host: string): string | null {
-  const protocol = proto.split(",")[0]?.trim()
-  const hostname = host.split(",")[0]?.trim()
-  if ((protocol !== "https" && protocol !== "http") || !hostname || hostname.includes("/")) return null
-  const name = hostname.split(":")[0]?.toLowerCase()
-  const local = name === "localhost" || name === "127.0.0.1"
-  const hosted = Boolean(name?.endsWith(".apps.grok.bot"))
-  if (!local && !hosted) return null
-  if (!local && protocol !== "https") return null
-  return `${protocol}://${hostname}`
+  const protocol = proto.split(",")[0]?.trim().toLowerCase()
+  let localOrigin: string | null = null
+  for (const item of host.split(",")) {
+    const hostname = item.trim()
+    if (!hostname || hostname.includes("/")) continue
+    const name = hostname.replace(/:\d+$/, "").toLowerCase()
+    const local = name === "localhost" || name === "127.0.0.1"
+    if (local) {
+      if ((protocol === "http" || protocol === "https") && !localOrigin) localOrigin = `${protocol}://${hostname}`
+      continue
+    }
+    if (name.endsWith(".apps.grok.bot")) return `https://${name}`
+  }
+  return localOrigin
+}
+
+function configuredOrigin(): string {
+  const value = process.env.COMPAS_APP_URL || ""
+  try {
+    const url = new URL(value)
+    if (url.protocol === "https:" && url.hostname.endsWith(".apps.grok.bot")) return url.origin
+  } catch {
+    // The public address below is the one Spotify already has registered.
+  }
+  return PUBLIC_APP
 }
 
 export function requestOrigin(request: Request): string | null {
   const url = new URL(request.url)
-  const proto = request.headers.get("x-forwarded-proto") || url.protocol.replace(":", "")
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || url.host
-  return allowedOrigin(proto, host)
+  const forwarded = request.headers.get("forwarded") || ""
+  const forwardedHosts = [...forwarded.matchAll(/host="?([^";,\s]+)"?/gi)].map((match) => match[1])
+  const proto = request.headers.get("x-forwarded-proto") || request.headers.get("x-forwarded-protocol") || url.protocol.replace(":", "")
+  const host = [request.headers.get("x-forwarded-host"), request.headers.get("x-original-host"), request.headers.get("host"), url.host, ...forwardedHosts]
+    .filter(Boolean)
+    .join(",")
+  return allowedOrigin(proto, host) || configuredOrigin()
 }
 
 export function readCookie(request: Request, name: string): string {
