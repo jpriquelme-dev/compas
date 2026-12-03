@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { Check, Compass, Flame, Heart, MessageCircle, RotateCcw, Send, SlidersHorizontal, Star, UserRound, X } from "lucide-react"
 import { BeatPlayer } from "@/components/beat-player"
+import { SpotifyTrack } from "@/components/spotify-track"
 import { Pending } from "@/components/panel"
 import { useStore } from "@/components/use-store"
 import { PRODUCERS } from "@/lib/catalog"
@@ -279,11 +280,17 @@ function SwipeCard({
         <SlidersHorizontal className="size-5" />
       </button>
       <p className="absolute top-6 left-1/2 -translate-x-1/2 text-sm font-bold">Para ti</p>
-      <div className="absolute inset-x-0 bottom-24 px-5">
-        <h1 className="text-4xl">
-          {person.name} <span className="text-2xl font-medium">{person.role}</span>
-        </h1>
-        <p className="mt-1 text-sm text-white/80">{person.city}</p>
+      <div className="absolute inset-x-0 bottom-24 px-4">
+        <div className="mx-auto grid w-full max-w-md min-w-0">
+        <div className="flex items-center gap-3">
+          {person.photo ? <img src={person.photo} alt="" className="size-16 shrink-0 rounded-2xl object-cover" /> : null}
+          <div className="min-w-0">
+            <h1 className="truncate text-3xl">
+              {person.name} <span className="text-xl font-medium">{person.role}</span>
+            </h1>
+            <p className="text-sm text-white/80">{person.city}</p>
+          </div>
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {person.genres.map((item) => (
             <span key={item} className="rounded-full bg-white/15 px-3 py-1 text-sm">
@@ -292,10 +299,21 @@ function SwipeCard({
           ))}
         </div>
         <p className="mt-3 max-w-md text-sm">{person.bio}</p>
-        <div className="mt-3 max-w-md">
-          <BeatPlayer playerId={`discover-${person.id}`} kit={person.kit} label={`Boceto de ${person.name}`} />
-        </div>
+        {person.tracks && person.tracks.length > 0 ? (
+          <ul className="mt-3 grid w-full min-w-0 max-w-md gap-2">
+            {person.tracks.slice(0, 3).map((track) => (
+              <li key={track.id} className="rounded-xl bg-black/45 p-2">
+                <SpotifyTrack title={track.title} artist={track.artist} image={track.image} preview={track.preview} spotifyId={track.spotifyId} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-3 max-w-md">
+            <BeatPlayer playerId={`discover-${person.id}`} kit={person.kit} label={`Boceto de ${person.name}`} />
+          </div>
+        )}
         {notice ? <p className="mt-2 text-sm text-[#ffd0d6]">{notice}</p> : null}
+        </div>
       </div>
       <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3">
         <Round label="Deshacer" disabled={!canRewind} onClick={onRewind}>

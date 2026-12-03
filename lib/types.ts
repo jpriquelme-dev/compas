@@ -8,6 +8,8 @@ export type TrackLink = {
   artist: string
   kind: SpotifyKind
   spotifyId: string
+  image?: string
+  preview?: string
 }
 
 export type Attachment = {
@@ -148,6 +150,8 @@ export type Producer = {
   works: string[]
   kit: KitName
   hue: number
+  photo?: string
+  tracks?: TrackLink[]
 }
 
 export function emptyProfile(): Profile {

@@ -5,7 +5,7 @@ import { passwordIssues } from "./password.ts"
 import { buildDrawnPdf, buildPdf, receiptPages, splitSheetPages } from "./pdf.ts"
 import { paymentTotals } from "./payments.ts"
 import { documentText } from "./share.ts"
-import { parseSpotify } from "./spotify.ts"
+import { parseSpotify, safeCover, safePreview } from "./spotify.ts"
 import type { Doc } from "./types.ts"
 
 test("un reparto igual suma 100", () => {
@@ -137,4 +137,8 @@ test("un enlace de Spotify se queda en el id del tema", () => {
   })
   assert.equal(parseSpotify("https://example.com/track/11dFghVXANMlKmJXsNCbNl"), null)
   assert.equal(parseSpotify("https://open.spotify.com/track/corto"), null)
+  assert.equal(safeCover("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02eb5f76f144cef956ea55c913").includes("spotifycdn.com"), true)
+  assert.equal(safeCover("https://evil.example/cover.jpg"), "")
+  assert.equal(safePreview("https://p.scdn.co/mp3-preview/fd1c8c25359f657bcaaefdd6e6a134bf8920daeb").includes("mp3-preview"), true)
+  assert.equal(safePreview("https://evil.example/mp3-preview/x"), "")
 })

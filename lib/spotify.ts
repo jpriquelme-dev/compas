@@ -32,3 +32,27 @@ export function embedHeight(kind: SpotifyKind): number {
 export function isSpotifyId(id: string): boolean {
   return ID.test(id)
 }
+
+export function safeCover(value: unknown): string {
+  if (typeof value !== "string") return ""
+  try {
+    const url = new URL(value)
+    const host = url.hostname.toLowerCase()
+    if (url.protocol !== "https:") return ""
+    if (!host.endsWith(".spotifycdn.com") && host !== "i.scdn.co") return ""
+    return url.toString()
+  } catch {
+    return ""
+  }
+}
+
+export function safePreview(value: unknown): string {
+  if (typeof value !== "string") return ""
+  try {
+    const url = new URL(value)
+    if (url.protocol !== "https:" || url.hostname !== "p.scdn.co" || !url.pathname.startsWith("/mp3-preview/")) return ""
+    return url.toString()
+  } catch {
+    return ""
+  }
+}

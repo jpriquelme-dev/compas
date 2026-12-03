@@ -8,7 +8,8 @@ import { AttachmentWell } from "@/components/attachment-well"
 import { Eyebrow, Panel, Pending } from "@/components/panel"
 import { Field } from "@/components/field"
 import { useStore } from "@/components/use-store"
-import { embedHeight, embedSrc, isSpotifyId, parseSpotify } from "@/lib/spotify"
+import { SpotifyTrack } from "@/components/spotify-track"
+import { parseSpotify } from "@/lib/spotify"
 import { compressImage } from "@/lib/images"
 import { addProfilePhoto, addTrack, removeProfilePhoto, removeTrack, saveProfile, setProfilePhoto } from "@/lib/store"
 import type { Profile, Role, TrackLink } from "@/lib/types"
@@ -19,7 +20,7 @@ const ROLES: { id: Role; label: string }[] = [
   { id: "ambos", label: "Los dos" },
 ]
 
-type FoundTrack = { id: string; name: string; artists: string }
+type FoundTrack = { id: string; name: string; artists: string; image?: string; preview?: string }
 
 export function ProfileEditor() {
   const { snapshot } = useStore()
@@ -73,10 +74,14 @@ function ProfileForm({ initial }: { initial: Profile }) {
       kind: ref.kind,
       spotifyId: ref.id,
     }
-    addTrack(track)
+    const blocked = addTrack(track)
+    if (blocked) {
+      setLinkError(blocked)
+      return
+    }
     setDraft((current) => ({
       ...current,
-      tracks: [track, ...current.tracks.filter((item) => item.spotifyId !== ref.id)].slice(0, 12),
+      tracks: [track, ...current.tracks.filter((item) => item.spotifyId !== ref.id)].slice(0, 3),
     }))
     setLink("")
     setLinkError("")
@@ -114,12 +119,19 @@ function ProfileForm({ initial }: { initial: Profile }) {
       artist: item.artists,
       kind: "track",
       spotifyId: item.id,
+      image: item.image || "",
+      preview: item.preview || "",
     }
-    addTrack(track)
+    const blocked = addTrack(track)
+    if (blocked) {
+      setSearchNote(blocked)
+      return
+    }
     setDraft((current) => ({
       ...current,
-      tracks: [track, ...current.tracks.filter((row) => row.spotifyId !== item.id)].slice(0, 12),
+      tracks: [track, ...current.tracks.filter((row) => row.spotifyId !== item.id)].slice(0, 3),
     }))
+    setSearchNote("")
   }
 
   return (
@@ -256,7 +268,8 @@ function ProfileForm({ initial }: { initial: Profile }) {
         }))}
       />
       <Panel className="grid gap-4">
-        <h2 className="font-serif text-2xl">Obras</h2>
+        <h2 className="text-2xl">Destacadas</h2>
+        <p className="text-sm text-muted-foreground">Hasta 3 temas de Spotify. La búsqueda muestra la carátula y un play de treinta segundos.</p>
         <form onSubmit={addLink} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
           <Field label="Enlace de Spotify" htmlFor="spotify" hint={linkError || "Tema, álbum, artista o playlist."}>
             <Input
@@ -281,53 +294,34 @@ function ProfileForm({ initial }: { initial: Profile }) {
         </form>
         {searchNote ? <p className="text-sm text-muted-foreground">{searchNote}</p> : null}
         {found.length > 0 ? (
-          <ul className="grid gap-2">
+          <ul className="grid gap-3">
             {found.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>
-                  {item.name}
-                  {item.artists ? ` · ${item.artists}` : ""}
-                </span>
-                <Button type="button" variant="outline" className="h-9" onClick={() => take(item)}>
-                  Agregar
+              <li key={item.id} className="grid gap-2 rounded-2xl border border-border p-3">
+                <SpotifyTrack title={item.name} artist={item.artists} image={item.image} preview={item.preview} spotifyId={item.id} />
+                <Button type="button" variant="outline" className="h-9 w-fit" onClick={() => take(item)}>
+                  Destacar
                 </Button>
               </li>
             ))}
           </ul>
         ) : null}
         {draft.tracks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todavía no hay obras. Pega el enlace de un tema para escucharlo aquí.</p>
+          <p className="text-sm text-muted-foreground">Todavía no hay destacadas. Busca un tema o pega su enlace.</p>
         ) : (
           <ul className="grid gap-4">
             {draft.tracks.map((track) => (
               <li key={track.id} className="grid gap-2">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm">
-                    {track.title}
-                    {track.artist ? ` · ${track.artist}` : ""}
-                  </p>
-                  <button
-                    type="button"
-                    className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-                    onClick={() => {
-                      removeTrack(track.id)
-                      setDraft((current) => ({ ...current, tracks: current.tracks.filter((item) => item.id !== track.id) }))
-                    }}
-                  >
-                    Quitar
-                  </button>
-                </div>
-                {isSpotifyId(track.spotifyId) && ["track", "album", "artist", "playlist"].includes(track.kind) ? (
-                  <iframe
-                    title={track.title}
-                    src={embedSrc({ kind: track.kind, id: track.spotifyId })}
-                    width="100%"
-                    height={embedHeight(track.kind)}
-                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                    loading="lazy"
-                    className="rounded-lg"
-                  />
-                ) : null}
+                <SpotifyTrack title={track.title} artist={track.artist} image={track.image} preview={track.preview} spotifyId={track.spotifyId} kind={track.kind} />
+                <button
+                  type="button"
+                  className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline"
+                  onClick={() => {
+                    removeTrack(track.id)
+                    setDraft((current) => ({ ...current, tracks: current.tracks.filter((item) => item.id !== track.id) }))
+                  }}
+                >
+                  Quitar
+                </button>
               </li>
             ))}
           </ul>

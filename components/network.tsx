@@ -29,8 +29,7 @@ export function Network() {
         <Eyebrow>Red</Eyebrow>
         <h1 className="mt-3 font-serif text-4xl tracking-tight">Con quién puedes armar la siguiente sesión.</h1>
         <p className="mt-3 text-muted-foreground">
-          Un directorio de productores y artistas de muestra. Escuchas el boceto, conectas y dejas una nota de trabajo.
-          Las personas del directorio son ficticias.
+          Un directorio de muestra. Algunos perfiles traen la foto y tres temas públicos de Spotify. El resto es ficticio.
         </p>
       </div>
       <section className="grid gap-3">
@@ -76,12 +75,16 @@ export function Network() {
             <li key={person.id}>
               <Panel className="grid gap-3">
                 <div className="flex items-center gap-3">
-                  <span
-                    className="grid size-12 place-items-center rounded-full font-serif text-lg text-white"
-                    style={{ background: `oklch(0.45 0.1 ${person.hue})` }}
-                  >
-                    {person.name.slice(0, 1)}
-                  </span>
+                  {person.photo ? (
+                    <img src={person.photo} alt="" className="size-12 rounded-full object-cover" />
+                  ) : (
+                    <span
+                      className="grid size-12 place-items-center rounded-full font-serif text-lg text-white"
+                      style={{ background: `oklch(0.45 0.1 ${person.hue})` }}
+                    >
+                      {person.name.slice(0, 1)}
+                    </span>
+                  )}
                   <div>
                     <Link href={`/red/${person.id}`} className="font-serif text-2xl hover:underline">
                       {person.name}

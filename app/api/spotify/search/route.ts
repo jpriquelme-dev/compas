@@ -1,4 +1,4 @@
-import { isSpotifyId } from "@/lib/spotify"
+import { isSpotifyId, safeCover, safePreview } from "@/lib/spotify"
 
 type Hit = { n: number; t: number }
 
@@ -71,20 +71,32 @@ export async function GET(request: Request) {
       return Response.json({ error: "Spotify no respondió." }, { status: 502 })
     }
     const body = (await response.json()) as {
-      tracks?: { items?: { id?: string; name?: string; artists?: { name?: string }[]; external_urls?: { spotify?: string } }[] }
+      tracks?: {
+        items?: {
+          id?: string
+          name?: string
+          preview_url?: string | null
+          artists?: { name?: string }[]
+          album?: { images?: { url?: string }[] }
+          external_urls?: { spotify?: string }
+        }[]
+      }
     }
     const tracks = (body.tracks?.items ?? [])
       .map((item) => {
         const trackId = item.id ?? ""
         if (!isSpotifyId(trackId) || !item.name) return null
+        const image = safeCover(item.album?.images?.[0]?.url || "")
         return {
           id: trackId,
           name: item.name,
           artists: (item.artists ?? []).map((artist) => artist.name).filter(Boolean).join(", "),
           url: item.external_urls?.spotify || `https://open.spotify.com/track/${trackId}`,
+          image,
+          preview: safePreview(item.preview_url || ""),
         }
       })
-      .filter((item): item is { id: string; name: string; artists: string; url: string } => item !== null)
+      .filter((item): item is { id: string; name: string; artists: string; url: string; image: string; preview: string } => item !== null)
     return Response.json({ mode: "live" as const, tracks })
   } catch {
     return Response.json({ error: "Spotify no respondió." }, { status: 502 })

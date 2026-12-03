@@ -1,4 +1,5 @@
 import { SEED_POSTS } from "@/lib/catalog"
+import { isSpotifyId, safeCover, safePreview } from "@/lib/spotify"
 import { ACCENTS, documentLimitMessage, likeLimitMessage, planAllows } from "@/lib/plans"
 import type { AcuerdoDoc, Attachment, ChatThread, Doc, PlanId, Post, Profile, ReceiptDoc, SplitDoc, TrackLink, WorkNote } from "@/lib/types"
 import { emptyProfile } from "@/lib/types"
@@ -8,7 +9,7 @@ const INCOMING_SEED = ["isla", "nina", "kenji"]
 const LEGACY_KEY = "compas.v1"
 const MAX_DOCS = 80
 const MAX_POSTS = 100
-const MAX_TRACKS = 12
+const MAX_TRACKS = 3
 const MAX_FILES = 6
 
 export type Snapshot = {
@@ -125,7 +126,7 @@ function normalizeProfile(profile: Profile): Profile {
     photo: isString(profile.photo) ? profile.photo : null,
     photos: filesOf(profile.photos),
     links: { ...base.links, ...profile.links },
-    tracks: Array.isArray(profile.tracks) ? profile.tracks.slice(0, MAX_TRACKS) : [],
+    tracks: cleanTracks(profile.tracks),
   }
 }
 
@@ -282,17 +283,43 @@ export function subscribe(listener: () => void): () => void {
 
 export function saveProfile(profile: Profile) {
   const next = current()
-  persist({ ...next, profile: { ...profile, tracks: profile.tracks.slice(0, MAX_TRACKS) }, loadError: null })
+  persist({ ...next, profile: normalizeProfile(profile), loadError: null })
 }
 
-export function addTrack(track: TrackLink) {
+function cleanTracks(value: unknown): TrackLink[] {
+  if (!Array.isArray(value)) return []
+  const tracks: TrackLink[] = []
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue
+    const track = item as TrackLink
+    if (!isString(track.id) || !isString(track.title) || !isSpotifyId(track.spotifyId)) continue
+    if (track.kind !== "track" && track.kind !== "album" && track.kind !== "artist" && track.kind !== "playlist") continue
+    tracks.push({
+      id: track.id,
+      title: track.title.slice(0, 140),
+      artist: isString(track.artist) ? track.artist.slice(0, 140) : "",
+      kind: track.kind,
+      spotifyId: track.spotifyId,
+      image: safeCover(track.image),
+      preview: safePreview(track.preview),
+    })
+    if (tracks.length === MAX_TRACKS) break
+  }
+  return tracks
+}
+
+export function addTrack(track: TrackLink): string | null {
   const next = current()
-  if (next.profile.tracks.some((item) => item.spotifyId === track.spotifyId)) return
+  if (next.profile.tracks.some((item) => item.spotifyId === track.spotifyId)) return "Ese tema ya está destacado."
+  if (next.profile.tracks.length >= MAX_TRACKS) return "Puedes destacar 3 temas. Quita uno para sumar otro."
+  const [clean] = cleanTracks([track])
+  if (!clean) return "Ese tema de Spotify no sirve."
   persist({
     ...next,
     loadError: null,
-    profile: { ...next.profile, tracks: [track, ...next.profile.tracks].slice(0, MAX_TRACKS) },
+    profile: { ...next.profile, tracks: [clean, ...next.profile.tracks] },
   })
+  return null
 }
 
 export function removeTrack(id: string) {

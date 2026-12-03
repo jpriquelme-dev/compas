@@ -101,8 +101,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="text-sm font-bold">Salir</span>
         </button>
       </aside>
-      <div className={cn("flex min-h-svh flex-col", open && "lg:pl-56")}>
-        <header className="no-print sticky top-0 z-40 flex h-16 items-center bg-[#191f24] px-3">
+      <header className="no-print sticky top-0 z-40 flex h-16 w-full items-center bg-[#191f24] px-3">
           <button
             type="button"
             aria-label={open ? "Ocultar menú" : "Mostrar menú"}
@@ -123,7 +122,8 @@ export function Shell({ children }: { children: ReactNode }) {
           >
             <UserRound className="size-[22px]" strokeWidth={1.5} />
           </Link>
-        </header>
+      </header>
+      <div className={cn("flex min-h-[calc(100svh-4rem)] flex-col", open && "lg:pl-56")}>
         <main className={deck ? "flex-1" : "mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6"}>{children}</main>
         {deck ? null : (
           <footer className="no-print mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-8 text-sm text-muted-foreground sm:px-6">
