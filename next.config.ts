@@ -4,9 +4,6 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  extensionAlias: {
-    ".js": [".ts", ".tsx", ".js"],
-  },
   turbopack: {
     resolveAlias: {
       "./identity.dev.js": "./cursor/identity.dev.ts",
