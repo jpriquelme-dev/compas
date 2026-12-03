@@ -10,6 +10,12 @@ import { formatCLP } from "@/lib/format"
 
 const DOORS = [
   {
+    href: "/descubre",
+    eyebrow: "Descubre",
+    title: "Escucha y decide",
+    text: "Un perfil, sus temas destacados, y like o paso.",
+  },
+  {
     href: "/documentos",
     eyebrow: "Documentos",
     title: "Splitsheet, acuerdo y comprobante",
@@ -62,8 +68,8 @@ export function Desk() {
           <Link href="/documentos/split" className={buttonVariants({ size: "lg", className: "h-11 px-4" })}>
             Nuevo splitsheet
           </Link>
-          <Link href="/red" className={buttonVariants({ variant: "outline", size: "lg", className: "h-11 px-4" })}>
-            Escuchar demos
+          <Link href="/descubre" className={buttonVariants({ variant: "outline", size: "lg", className: "h-11 px-4" })}>
+            Descubre
           </Link>
         </div>
       </div>

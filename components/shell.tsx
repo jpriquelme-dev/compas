@@ -82,7 +82,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   if (window.matchMedia("(max-width: 1023px)").matches) writeNav(false)
                 }}
                 className={cn(
-                  "flex h-11 items-center gap-3 rounded-md px-3 text-[#c9d2d9] hover:text-white",
+                  "flex h-11 items-center gap-3 rounded-md px-3 text-[#c9d2d9] transition-colors hover:text-white",
                   active && "bg-[#242c32] text-white",
                 )}
               >
@@ -124,7 +124,11 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
       </header>
       <div className={cn("flex min-h-[calc(100svh-4rem)] flex-col", open && "lg:pl-56")}>
-        <main className={deck ? "flex-1" : "mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6"}>{children}</main>
+        <main className={deck ? "flex-1" : "mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6"}>
+          <div key={pathname} className="page-in">
+            {children}
+          </div>
+        </main>
         {deck ? null : (
           <footer className="no-print mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-8 text-sm text-muted-foreground sm:px-6">
             <p>Tu estudio queda en este navegador, en la cuenta {session.account.email}.</p>

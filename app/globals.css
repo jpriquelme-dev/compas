@@ -155,6 +155,23 @@
   letter-spacing: 0;
 }
 
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-in {
+    animation: page-in 180ms ease-out;
+  }
+}
+
 .google-hit,
 .google-hit > div,
 .google-hit iframe {

@@ -17,7 +17,6 @@ export async function GET(request: Request) {
   const profile = decodeProfile(encoded)
   const response = NextResponse.json({
     enabled: Boolean(process.env.SPOTIFY_CLIENT_ID),
-    redirect: origin ? `${origin}/api/spotify/callback` : null,
     profile,
     error: profile ? null : MESSAGES[errorCode] || null,
   })

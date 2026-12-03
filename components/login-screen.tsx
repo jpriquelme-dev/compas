@@ -70,6 +70,7 @@ export function LoginScreen() {
               id="email"
               className="h-11"
               type="email"
+              autoFocus
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
